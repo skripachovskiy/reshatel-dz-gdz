@@ -1,1251 +1,793 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Умный Решатель ДЗ — 15 предметов</title>
-  <style>
-    :root {
-      --accent: #7c3aed;
-      --accent-2: #3b82f6;
-      --accent-glow: rgba(124, 58, 237, 0.32);
-      --glass-alpha: 0.70;
-      --glass-blur: 18px;
-      --bg-dim: 0.35;
-      --ui-opacity: 1;
-      --border-alpha: 0.14;
-      --text: #f8fafc;
-      --muted: #cbd5e1;
-      --border: rgba(255, 255, 255, var(--border-alpha));
-      --radius: 18px;
-    }
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+ <title>Решатель ДЗ — 1–11 класс</title>
+ <style>
+ :root{
+ --bg:#f7f4ee;--bg-elev:#fdfbf7;--bg-soft:#f2ede4;--bg-side:#f2ede4;
+ --border:rgba(31,27,22,.10);--border-strong:rgba(31,27,22,.18);
+ --text:#1f1b16;--text-2:#5e554a;--muted:#7b7266;
+ --accent:#245a49;--accent-soft:rgba(36,90,73,.10);--accent-line:rgba(36,90,73,.22);
+ --danger:#b54a42;--ok:#2f7a57;
+ --radius:10px;--radius-lg:14px;--shadow:0 1px 2px rgba(31,27,22,.04);
+ --transition:160ms cubic-bezier(.22,1,.36,1);
+ }
+ *{box-sizing:border-box;margin:0;padding:0}
+ html,body{min-height:100%}
+ body{font-family:"Segoe UI","Inter",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+ button,input,select,textarea{font:inherit;color:inherit}
+ button{cursor:pointer}
+ img{display:block;max-width:100%}
+ .hidden{display:none !important}
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+ .app,.app-shell{display:flex;min-height:100vh}
+ .sidebar{width:260px;min-width:260px;background:var(--bg-side);border-right:1px solid var(--border);padding:20px 16px 16px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+ .sidebar.glass{background:var(--bg-side);backdrop-filter:none;box-shadow:none}
+ .brand{display:flex;align-items:center;gap:12px;padding:4px 4px 16px;border-bottom:1px solid var(--border)}
+ .brand-logo{width:36px;height:36px;border-radius:10px;background:var(--bg-elev);border:1px solid var(--border-strong);color:var(--accent);display:grid;place-items:center;font-size:14px;font-weight:600;flex-shrink:0}
+ .brand-title{font-size:16px;font-weight:600;color:var(--text);letter-spacing:-.01em;line-height:1.2}
+ .brand-sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
+ .section-label{font-size:12px;font-weight:500;color:var(--muted);margin:0 8px 8px;letter-spacing:0;text-transform:none}
+ .subject-list{list-style:none;display:flex;flex-direction:column;gap:2px}
+ .subject-list li{margin:0;padding:0}
+ .sidebar-btn,.subject-btn{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text-2);font-size:14px;line-height:20px;text-align:left;transition:background-color var(--transition),border-color var(--transition),color var(--transition)}
+ .sidebar-btn:hover,.subject-btn:hover{background:rgba(31,27,22,.04);color:var(--text)}
+ .sidebar-btn.active,.subject-btn.active{background:var(--bg-elev);border-color:var(--border);color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+ .subject-icon{width:22px;min-width:22px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:var(--muted);filter:grayscale(1) saturate(.2) opacity(.85)}
+ .sidebar-btn.active .subject-icon,.subject-btn.active .subject-icon{color:var(--accent);filter:grayscale(1) opacity(1)}
+ .sidebar-footer{margin-top:auto;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+ .sidebar-note{font-size:12px;color:var(--muted);line-height:1.5;padding:4px 2px}
 
-    body {
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      color: var(--text);
-      height: 100vh;
-      overflow: hidden;
-      background: #090d16;
-      position: relative;
-    }
+ .main{flex:1;min-width:0;padding:24px 28px 40px;max-width:1240px;display:block;}
+ .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;margin-bottom:20px;background:rgba(253,251,247,.94);border:1px solid var(--border);border-radius:14px}
+ .topbar.glass{background:rgba(253,251,247,.94);backdrop-filter:blur(8px);box-shadow:var(--shadow)}
+ .topbar-left,.subject-header{display:flex;align-items:center;gap:12px;min-width:0}
+ .topbar-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+ .topbar .subject-icon{font-size:18px;filter:grayscale(1) opacity(.75)}
+ .subject-title,h1.subject-title{font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.2;color:var(--text);margin:0}
+ .subject-sub{font-size:13px;color:var(--muted);margin-top:4px}
+ .user-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border:1px solid var(--border);background:var(--bg-elev);border-radius:8px;color:var(--text-2);font-size:13px}
+ .admin-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);font-size:11px;font-weight:600}
 
-    /* Dynamic Wallpaper Layer */
-    #wallpaper-bg {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-      transition: background-image 0.35s ease, filter 0.25s ease;
-    }
-    #wallpaper-dim {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background: rgba(5, 9, 20, var(--bg-dim));
-      pointer-events: none;
-    }
+ .mode-switch{display:flex;gap:8px;flex-wrap:wrap}
+ .mode-btn{padding:9px 14px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-2);font-size:14px;font-weight:500;transition:background-color var(--transition),border-color var(--transition),color var(--transition)}
+ .mode-btn:hover{background:rgba(31,27,22,.03);color:var(--text)}
+ .mode-btn.active{background:var(--bg-elev);color:var(--text);border-color:var(--border-strong);box-shadow:inset 0 -2px 0 var(--accent)}
 
-    .app-shell {
-      display: grid;
-      grid-template-columns: 278px 1fr;
-      height: 100vh;
-      gap: 14px;
-      padding: 14px;
-    }
+ .content-grid,.workspace{max-width:1360px}
+ .panel-row{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}
+ .input-card,.result-card,.filters-card,.glass{background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+ .input-card,.result-card{padding:24px}
+ .input-card h2,.result-card h2,.card-title{font-size:18px;font-weight:600;color:var(--text);letter-spacing:-.01em;margin:0 0 6px}
+ .card-desc,.panel-desc{font-size:14px;line-height:1.6;color:var(--text-2);margin-bottom:18px;max-width:680px}
+ .field-label{display:block;font-size:13px;font-weight:500;color:var(--text);margin:14px 0 8px}
+ .field-label:first-child{margin-top:0}
+ .field-input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;line-height:22px;outline:none;transition:border-color var(--transition),box-shadow var(--transition),background-color var(--transition)}
+ .field-input::placeholder{color:#9a9287}
+ .field-input:hover{border-color:#b8b0a3}
+ .field-input:focus{border-color:rgba(36,90,73,.55);box-shadow:0 0 0 3px rgba(36,90,73,.08);background:#fffdf9}
+ textarea.field-input{min-height:180px;resize:vertical;line-height:1.6}
+ .field-hint{min-height:1.2em;margin-top:8px;font-size:13px;line-height:1.5;color:var(--muted)}
+ .field-hint.error{color:var(--danger)}
 
-    @media (max-width: 860px) {
-      body { height: auto; overflow: auto; }
-      .app-shell { grid-template-columns: 1fr; height: auto; padding: 10px; }
-      .sidebar { max-height: 290px; }
-    }
+ .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:8px;border:1px solid #245a49;background:#245a49;color:#f7f4ee;font-size:15px;font-weight:500;transition:background-color var(--transition),border-color var(--transition),transform var(--transition)}
+ .btn-primary:hover{background:#1e4f40;border-color:#1e4f40}
+ .btn-primary:active{transform:translateY(1px)}
+ .btn-primary:disabled{opacity:.6;cursor:default;transform:none}
+ .btn-ghost,.btn-secondary,.small-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-2);font-size:13px;font-weight:500;transition:background-color var(--transition),border-color var(--transition),color var(--transition)}
+ .btn-ghost:hover,.btn-secondary:hover,.small-btn:hover{background:rgba(31,27,22,.04);color:var(--text);border-color:var(--border-strong)}
+ .btn-ghost.small{min-height:32px;padding:6px 10px;font-size:12px}
 
-    .glass {
-      background: rgba(15, 23, 42, var(--glass-alpha));
-      backdrop-filter: blur(var(--glass-blur)) saturate(135%);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(135%);
-      border: 1px solid var(--border);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, calc(0.35 * var(--glass-alpha)));
-      transition: opacity 0.2s ease, background 0.2s ease;
-    }
+ .example-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+ .chip,.example-chip,.ex-num-btn,.filter-chip{padding:6px 10px;font-size:13px;line-height:18px;color:var(--text-2);background:var(--bg);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:background-color var(--transition),border-color var(--transition),color var(--transition)}
+ .chip:hover,.example-chip:hover,.ex-num-btn:hover,.filter-chip:hover{background:var(--bg-soft);border-color:var(--border-strong);color:var(--text)}
+ .chip.active,.ex-num-btn.active,.filter-chip.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
 
-    .sidebar, .topbar, .filters-card, .input-card, .result-card {
-      opacity: var(--ui-opacity);
-    }
-    .sidebar:hover, .topbar:hover, .filters-card:hover, .input-card:hover, .result-card:hover {
-      opacity: max(var(--ui-opacity), 0.92);
-    }
+ .result-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+ .result-actions{display:flex;gap:8px;flex-wrap:wrap}
+ .result-body{min-height:240px;font-size:15px;line-height:1.7;color:var(--text)}
+ .empty-state{padding:28px 0 8px;color:var(--muted);max-width:620px}
+ .empty-icon{display:none !important}
+ .meta-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+ .pill,.meta-pill{display:inline-flex;align-items:center;padding:5px 10px;font-size:12px;line-height:16px;color:var(--text-2);background:var(--bg-soft);border:1px solid var(--border);border-radius:6px;white-space:nowrap}
+ .result-hero,.answer-big{font-size:20px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+ .steps-box,.formula-box{margin:10px 0;padding:12px 14px;background:#f6f2ea;border:1px solid var(--border);border-radius:8px;color:var(--text)}
+ .formula-box,.mono,.mono-cell{font-family:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,monospace}
+ .formula-box{font-size:14px;line-height:1.7;overflow-x:auto}
+ .step-list{list-style:none;margin:10px 0 0;padding:0;counter-reset:step}
+ .step-list li{position:relative;margin:0 0 10px;padding:10px 12px 10px 44px;background:#fbf8f2;border:1px solid var(--border);border-radius:8px}
+ .step-list li:last-child{margin-bottom:0}
+ .step-list li::before{counter-increment:step;content:counter(step);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:999px;background:#efe9df;border:1px solid var(--border);color:var(--text-2);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
 
-    /* Special Photo Homework Button in Sidebar */
-    .photo-nav-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 11px 12px;
-      margin-bottom: 10px;
-      border-radius: 12px;
-      border: 1px solid rgba(56, 189, 248, calc(0.45 * var(--ui-opacity) + 0.15));
-      background: linear-gradient(135deg, rgba(56, 189, 248, calc(0.24 * var(--glass-alpha) + 0.08)), rgba(139, 92, 246, calc(0.24 * var(--glass-alpha) + 0.08)));
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.16s ease;
-      text-align: left;
-    }
-    .photo-nav-btn:hover { transform: translateY(-1px); filter: brightness(1.12); }
-    .photo-nav-btn.active {
-      background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
-      border-color: transparent;
-      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35);
-    }
-    .photo-badge {
-      margin-left: auto;
-      font-size: 10px;
-      text-transform: uppercase;
-      padding: 2px 7px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.18);
-    }
+ /* Photo */
+ .photo-dropzone{margin-top:10px;padding:22px 18px;border:1px dashed #bdb5a8;border-radius:10px;background:var(--bg);color:var(--text-2);text-align:center;transition:background-color var(--transition),border-color var(--transition)}
+ .photo-dropzone:hover,.photo-dropzone.dragover{background:#fbf8f2;border-color:#8ea79b}
+ .photo-preview-wrap{margin-top:12px;position:relative;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg-soft)}
+ .photo-preview-img{width:100%;max-height:320px;object-fit:contain;background:#efe9df}
+ .photo-remove-btn,.btn-close{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-2);display:inline-flex;align-items:center;justify-content:center}
+ .photo-remove-btn{position:absolute;top:10px;right:10px}
+ .photo-remove-btn:hover,.btn-close:hover{background:rgba(31,27,22,.04);color:var(--text)}
+ .photo-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+ .photo-controls .field-input{min-height:40px}
 
-    /* Photo Dropzone */
-    .photo-dropzone {
-      border: 2px dashed rgba(56, 189, 248, 0.5);
-      border-radius: 14px;
-      padding: 22px 16px;
-      text-align: center;
-      cursor: pointer;
-      background: rgba(0, 0, 0, calc(0.28 * var(--glass-alpha)));
-      transition: 0.18s;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-    .photo-dropzone:hover, .photo-dropzone.dragover {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.12);
-    }
-    .photo-preview-wrap {
-      position: relative;
-      display: inline-block;
-      margin: 6px auto 0;
-      max-width: 100%;
-    }
-    .photo-preview-img {
-      max-height: 220px;
-      max-width: 100%;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      display: block;
-    }
-    .photo-remove-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: rgba(15, 23, 42, 0.85);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.25);
-      border-radius: 99px;
-      width: 28px;
-      height: 28px;
-      cursor: pointer;
-      font-size: 14px;
-    }
-    .photo-controls {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: stretch;
-    }
-    .photo-controls select { max-width: 220px; }
-    .hidden { display: none !important; }
+ /* Textbooks / cards */
+ .section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+ .section-title{font-size:28px;font-weight:600;letter-spacing:-.01em;color:var(--text);margin-bottom:4px}
+ .section-sub{font-size:14px;color:var(--text-2);line-height:1.6;max-width:760px}
+ .class-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px}
+ .class-btn,.class-card{min-height:52px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-2);font-size:15px;font-weight:500}
+ .class-btn:hover,.class-card:hover{background:var(--bg-soft);color:var(--text);border-color:var(--border-strong)}
+ .class-btn.active,.class-card.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+ .book-card,.word-card{background:var(--bg-elev);border:1px solid var(--border);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+ .book-clickable{cursor:pointer}
+ .book-clickable:hover,.word-card:hover{background:#fbf8f2;border-color:var(--border-strong)}
+ .search-box{position:relative;min-width:260px;flex:1}
+ .search-box input{padding-left:34px}
+ .search-box::before{content:"";position:absolute;left:12px;top:50%;width:14px;height:14px;border:1.5px solid #8a847a;border-radius:50%;transform:translateY(-60%)}
+ .search-box::after{content:"";position:absolute;left:24px;top:50%;width:7px;height:1.5px;background:#8a847a;transform:rotate(45deg);transform-origin:left center}
 
-    /* Sidebar */
-    .sidebar {
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      padding: 16px 12px;
-      overflow: hidden;
-    }
+ /* Auth */
+ .auth-overlay{position:fixed;inset:0;z-index:1000;background:rgba(247,244,238,.96);display:flex;align-items:center;justify-content:center;padding:24px}
+ .auth-card{width:min(460px,100%);background:var(--bg-elev);border:1px solid var(--border);border-radius:16px;padding:28px;box-shadow:0 1px 2px rgba(31,27,22,.04),0 12px 32px rgba(31,27,22,.06)}
+ .auth-tabs{display:flex;gap:8px;margin:20px 0}
+ .auth-tab{flex:1;min-height:40px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-2);font-size:14px;font-weight:500}
+ .auth-tab.active{background:var(--bg-soft);color:var(--text);border-color:var(--border-strong)}
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 2px 6px 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 10px;
-    }
+ /* Modal */
+ .modal{position:fixed;inset:0;z-index:1100;background:rgba(31,27,22,.28);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+ .modal-box{width:min(860px,100%);background:var(--bg-elev);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:0 8px 32px rgba(31,27,22,.10);margin:auto}
+ .modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+ .modal-header h3{font-size:20px;font-weight:600;color:var(--text);margin:0}
+ .modal-desc,.admin-help{font-size:13px;color:var(--text-2);line-height:1.6}
+ .modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 
-    .brand-logo {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      box-shadow: 0 6px 20px var(--accent-glow);
-      flex-shrink: 0;
-    }
+ /* Admin bits */
+ .adm-section{padding-top:18px;border-top:1px solid var(--border);margin-top:18px}
+ .adm-section:first-child{padding-top:0;border-top:none;margin-top:0}
+ .adm-label{font-size:14px;font-weight:600;color:var(--text);margin-bottom:10px}
+ .admin-help.warn{color:#8a5a1a}
+ .field-hint.ok{color:var(--ok)}
+ .danger-btn{min-height:32px;padding:6px 10px;border-radius:6px;border:1px solid rgba(181,74,66,.25);background:transparent;color:#a33f38;font-size:12px}
 
-    .brand-title { font-weight: 800; font-size: 16.5px; letter-spacing: -0.01em; }
-    .brand-sub { font-size: 11.5px; color: var(--muted); }
+ .school-banner{margin:0 0 16px;padding:12px 14px;border-radius:10px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--text)}
+ .toast{position:fixed;bottom:20px;right:20px;padding:12px 16px;background:#1f1b16;color:#f7f4ee;border-radius:8px;font-size:14px;box-shadow:0 4px 16px rgba(31,27,22,.18);z-index:2000}
 
-    .search-box {
-      width: 100%;
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      padding: 8px 11px;
-      font-size: 13px;
-      outline: none;
-      margin-bottom: 10px;
-    }
-    .search-box:focus { border-color: var(--accent); }
-    .search-box::placeholder { color: rgba(203, 213, 225, 0.6); }
+ .status-ready{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+ .status-ready::before{content:"";width:7px;height:7px;border-radius:999px;background:#8a9a8e;box-shadow:0 0 0 3px rgba(138,154,142,.12)}
 
-    .subject-list {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-right: 4px;
-    }
-    .subject-list::-webkit-scrollbar, .main::-webkit-scrollbar { width: 6px; }
-    .subject-list::-webkit-scrollbar-thumb, .main::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.16);
-      border-radius: 99px;
-    }
+ @media (max-width:1100px){.panel-row{grid-template-columns:1fr}}
+ @media (max-width:900px){.app,.sidebar{width:100%;min-width:0;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--border);padding:16px}.subject-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}.main{padding:16px}.topbar{padding:14px 16px}.class-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+ @media (max-width:640px){.topbar{flex-direction:column;align-items:flex-start}.topbar-right{width:100%;margin-left:0}.subject-title,h1.subject-title{font-size:24px}.input-card,.result-card,.auth-card,.modal-box{padding:18px}.class-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.section-head{flex-direction:column}.search-box{min-width:0;width:100%}}
 
-    .subject-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text);
-      padding: 9px 11px;
-      border-radius: 12px;
-      font-size: 13.8px;
-      cursor: pointer;
-      text-align: left;
-      transition: all 0.16s ease;
-    }
-    .subject-btn:hover { background: rgba(255, 255, 255, 0.08); transform: translateX(2px); }
-    .subject-btn.active {
-      background: linear-gradient(135deg, var(--accent-glow), rgba(255,255,255,0.06));
-      border-color: var(--accent);
-      font-weight: 700;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
-    }
-    .subject-btn .s-ico { font-size: 18px; width: 24px; text-align: center; }
-    .subject-btn .s-cnt {
-      margin-left: auto;
-      font-size: 11px;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.08);
-      padding: 2px 7px;
-      border-radius: 99px;
-    }
+  /* layout + missing component styles */
+  .filters-card,.input-card,.result-card{margin-bottom:16px}
+  .input-card{padding:24px}
+  .result-card{padding:24px}
+  .input-card .section-label,.filters-card .section-label,.photo-section-label{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 12px;letter-spacing:0;text-transform:none}
+  .input-card textarea.field-input{min-height:160px}
+  #books-input{min-height:120px}
+  .topbar{margin-bottom:16px}
+  .brand{padding:4px 4px 14px}
+  .sidebar .btn-ghost,.sidebar .admin-nav-btn{width:100%;justify-content:flex-start}
+  .photo-nav-btn{background:transparent}
+  .photo-nav-btn span{display:inline}
+  .book-select,.chapter-select{min-height:42px}
+  .filters-card{padding:18px 24px}
+  .section-label{font-size:12px;font-weight:500;color:var(--muted);margin:0 0 10px;letter-spacing:0;text-transform:none}
+  .input-row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .input-row textarea{flex:1;min-width:260px}
+  .subtitle{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .photo-nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text-2);font-size:14px;line-height:20px;text-align:left;transition:background-color var(--transition),border-color var(--transition),color var(--transition)}
+  .photo-nav-btn:hover{background:rgba(31,27,22,.04);color:var(--text)}
+  .filter-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .filter-chip{padding:7px 12px;font-size:13px;line-height:18px;color:var(--text-2);background:var(--bg);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:background-color var(--transition),border-color var(--transition),color var(--transition)}
+  .filter-chip:hover{background:var(--bg-soft);border-color:var(--border-strong);color:var(--text)}
+  .filter-chip.active,.filter-chip.chip-active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+  .adm-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+  .adm-tab{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-2);font-size:13px;font-weight:500;cursor:pointer}
+  .adm-tab:hover{background:rgba(31,27,22,.04);color:var(--text)}
+  .adm-tab.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+  .adm-modal-box{width:min(980px,100%)}
+  .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .adm-section{padding-top:18px;border-top:1px solid var(--border);margin-top:18px}
+  .adm-section:first-child{padding-top:0;border-top:none;margin-top:0}
+  .adm-label{font-size:14px;font-weight:600;color:var(--text);margin-bottom:10px}
+  .error-box{padding:12px 14px;background:rgba(181,74,66,.08);border:1px solid rgba(181,74,66,.18);border-radius:8px;color:#8f2f28;font-size:14px;line-height:1.6}
+  .examples-label,.examples-title{font-size:12px;color:var(--muted);margin:14px 0 8px}
+  .examples-row,.example-row{display:flex;flex-wrap:wrap;gap:8px}
+  .wp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .slider-row{display:flex;align-items:center;gap:10px}
+  .upload-zone{border:1px dashed #bdb5a8;border-radius:10px;padding:18px;text-align:center;background:var(--bg);color:var(--text-2)}
+  #active-subject-name{font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.2;color:var(--text);margin:0}
+  #active-filter-desc{font-size:13px;color:var(--muted);margin-top:4px}
+  .topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+  .card-title{font-size:18px;font-weight:600;color:var(--text);letter-spacing:-.01em;margin:0 0 6px}
+  .result-card .result-header h2,.result-card h2{font-size:18px;font-weight:600;margin:0;color:var(--text)}
+  .modal-desc{font-size:13px;color:var(--text-2);line-height:1.6;margin-top:6px}
+  .sidebar .btn-ghost{justify-content:flex-start;width:100%}
+  .admin-nav-btn{width:auto}
+  .sidebar .admin-nav-btn{width:100%}
+  .field-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .result-card .result-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+  .empty-state{padding:24px 0 8px;color:var(--muted);max-width:640px;font-size:14px;line-height:1.7}
+  .empty-state .empty-icon{display:none !important}
+  .subject-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mono-cell{font-family:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,monospace}
+  .kbd-hint{font-size:12px;color:var(--muted)}
+  .result-meta{display:flex;gap:8px;flex-wrap:wrap}
+  #result-body{min-height:180px}
+  @media (max-width:640px){.adm-grid{grid-template-columns:1fr}.input-row{flex-direction:column}.filters-card,.input-card,.result-card{padding:18px}}
 
-    .sidebar-footer {
-      padding-top: 10px;
-      margin-top: 8px;
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .sidebar-btn {
-      padding: 9px 8px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .sidebar-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--accent); }
+  /* admin light fixes */
+  .adm-modal-box .field-label{margin-top:8px}
+  .adm-modal-box .field-input,.adm-modal-box select,.adm-modal-box textarea{background:var(--bg)}
+  .adm-modal-box div[style*="background:rgba(255,255,255,0.04)"]{background:var(--bg-soft) !important;border-color:var(--border) !important}
+  .adm-modal-box div[style*="border:1px solid rgba(255,255,255"]{border-color:var(--border) !important}
+  .adm-modal-box [style*="color:#93c5fd"]{color:var(--accent) !important}
+  .adm-modal-box [style*="color:#a7f3d0"]{color:var(--accent) !important}
+  .adm-modal-box [style*="color:#fde68a"]{color:#8a5a1a !important}
+  .adm-modal-box [style*="color:#86efac"]{color:var(--ok) !important}
+  .adm-modal-box [style*="color:#fca5a5"]{color:#a33f38 !important}
+  .adm-modal-box [style*="color:#fff"]{color:var(--text) !important}
+  .adm-modal-box table{width:100%;border-collapse:collapse;font-size:13px}
+  .adm-modal-box th,.adm-modal-box td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+  .adm-modal-box th{font-size:12px;color:var(--muted);font-weight:500}
+  .adm-modal-box .btn-ghost,.adm-modal-box .btn-primary{min-height:38px}
+  .photo-progress-wrap,.photo-progress{background:transparent}
+  #photo-progress-bar{background:var(--accent) !important}
+  .photo-controls{display:grid;grid-template-columns:minmax(180px,220px) minmax(180px,260px) 1fr auto;gap:8px;align-items:center}
+  .photo-controls .btn-primary{white-space:nowrap}
+  .hint,.muted-hint{font-size:13px;color:var(--muted);line-height:1.5}
+  .result-meta .pill{background:var(--bg-soft)}
+  .solve-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .solve-row .btn-primary{min-width:160px}
+  .input-card .field-label{margin-top:0;margin-bottom:8px}
+  .input-card .examples-row{margin-top:6px}
+  .admin-nav-btn{border:1px solid var(--accent-line);background:transparent;color:var(--accent);border-radius:8px;padding:8px 12px;font-size:14px}
+  .admin-nav-btn:hover{background:var(--accent-soft)}
+  .btn-ghost.danger{color:#a33f38;border-color:rgba(181,74,66,.25)}
+  .btn-ghost.danger:hover{background:rgba(181,74,66,.08)}
+  .subject-list .subject-item, .subject-list button{list-style:none}
+  .mobile-only{display:none}
+  @media (max-width:640px){.filters-card,.input-card,.result-card{padding:18px}}
 
-    /* Main Workspace */
-    .main {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
+  /* JS-rendered elements */
+  .badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:500;border:1px solid var(--border);background:var(--bg-soft);color:var(--text-2)}
+  .badge-ok{color:var(--ok);background:var(--ok-soft);border-color:rgba(47,122,87,.2)}
+  .badge-warn{color:#8a5a1a;background:#f8f1e3;border-color:#eadfbe}
+  .ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
+  .data-table{width:100%;border-collapse:collapse;font-size:14px}
+  .data-table th,.data-table td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+  .data-table th{font-size:12px;color:var(--muted);font-weight:500}
+  .word-visual{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end;margin:8px 0}
+  .morph{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
+  .morph-txt{padding:2px 4px;border-radius:4px}
+  .morph-prefix .morph-txt{background:#eef3ea}
+  .morph-root .morph-txt{background:#f7efe2}
+  .morph-suffix .morph-txt{background:#eef1f7}
+  .morph-ending .morph-txt{background:#f6ecea}
+  .morph-lbl{font-size:10px;color:var(--muted)}
+  .morph-sign{font-size:14px;color:var(--muted);padding:0 2px}
+  .word-meta{font-size:13px;color:var(--text-2);line-height:1.6}
+  .vowel-stressed{color:#a33f38;font-weight:600}
+  .vowel-unstressed{color:var(--text-2)}
+  .wp-thumb{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg-soft);cursor:pointer;min-height:84px}
+  .wp-thumb img{width:100%;height:84px;object-fit:cover;display:block}
+  .wp-thumb.active{outline:2px solid var(--accent);outline-offset:2px}
+  .column-box{padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft)}
+  .check-word{padding:2px 0}
+  .s-ico{width:20px;text-align:center}
+  .s-cnt{margin-left:auto;font-size:12px;color:var(--muted)}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .ai-answer{line-height:1.7}
+  .loading{color:var(--muted);padding:16px 0}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid #d8d1c7;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .result-section{padding:0}
+  .result-section + .result-section{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+  .result-section h3,.result-section h4{font-size:16px;font-weight:600;color:var(--text);margin:0 0 8px}
+  .answer-line{font-size:18px;font-weight:600;color:var(--text);margin:4px 0 10px}
+  .book-card,.textbook-card{background:var(--bg-elev);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+  .book-card:hover,.textbook-card:hover{background:#fbf8f2}
+  .books-grid,.textbook-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .task-item{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);cursor:pointer}
+  .task-item:hover{background:var(--bg-soft)}
+  .task-item.active{border-color:var(--accent-line);background:var(--accent-soft)}
+  .meta-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  /* layout sanity */
+  .sidebar{z-index:5}
+  .topbar-left,.subject-header{min-width:0}
+  .subject-sub,.subtitle{max-width:720px}
+  .result-card{min-height:180px}
+  #result-body p{margin:0 0 10px}
+  #result-body ul,#result-body ol{margin:8px 0 0 20px}
+  #result-body li{margin:6px 0}
+  .btn-primary{box-shadow:none}
+  .input-card textarea.field-input{width:100%}
+  .examples-label{display:block}
 
-    .topbar {
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .subject-header { display: flex; align-items: center; gap: 14px; }
-    .subject-icon {
-      font-size: 28px;
-      width: 50px;
-      height: 50px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, var(--accent-glow), rgba(255,255,255,0.08));
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .subject-header h1 { font-size: 21px; font-weight: 800; }
-    .subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
-
-    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .mode-switch {
-      display: flex;
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 4px;
-      gap: 4px;
-    }
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 7px 13px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .mode-btn.active { background: var(--accent); color: #fff; box-shadow: 0 3px 12px var(--accent-glow); }
-
-    /* Filters */
-    .filters-card {
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .section-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
-    .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filter-chip {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      font-size: 13.3px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .filter-chip:hover { border-color: var(--accent); background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
-    .filter-chip.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      border-color: transparent;
-      color: #fff;
-      font-weight: 700;
-      box-shadow: 0 4px 16px var(--accent-glow);
-    }
-
-    /* Input */
-    .input-card {
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .input-row { display: flex; gap: 10px; align-items: stretch; }
-    #query-input {
-      flex: 1;
-      background: rgba(0, 0, 0, 0.34);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 15px;
-      padding: 12px 15px;
-      resize: none;
-      outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-    #query-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 0 26px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s, filter 0.15s;
-      min-height: 46px;
-      box-shadow: 0 6px 18px var(--accent-glow);
-    }
-    .btn-primary:hover { filter: brightness(1.12); }
-    .btn-primary:active { transform: scale(0.97); }
-
-    .examples-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .examples-label { font-size: 12px; color: var(--muted); }
-    .example-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .example-chip {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 12.5px;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .example-chip:hover { color: #fff; border-color: var(--accent); background: var(--accent-glow); }
-
-    /* Result */
-    .result-card {
-      flex: 1;
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      min-height: 250px;
-    }
-    .result-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .result-header h2 { font-size: 16.5px; font-weight: 700; }
-    .result-actions { display: flex; gap: 8px; }
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 9px;
-      padding: 6px 12px;
-      font-size: 12.5px;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .btn-ghost:hover { border-color: var(--accent); background: var(--accent-glow); }
-
-    .result-body { font-size: 14.5px; line-height: 1.65; animation: fadeIn 0.22s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-    .empty-state { text-align: center; color: var(--muted); padding: 38px 20px; }
-    .empty-icon { font-size: 40px; margin-bottom: 10px; }
-
-    .result-hero {
-      font-size: 22px;
-      font-weight: 800;
-      margin-bottom: 14px;
-      padding: 13px 16px;
-      background: rgba(0, 0, 0, 0.28);
-      border-left: 4px solid var(--accent);
-      border-radius: 10px;
-    }
-    .accent { color: #a5b4fc; }
-
-    .column-box {
-      font-family: "Cascadia Code", "Consolas", "Courier New", monospace;
-      font-size: 18px;
-      line-height: 1.45;
-      background: rgba(6, 11, 24, 0.8);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 22px;
-      overflow-x: auto;
-      color: #e2e8f0;
-      display: inline-block;
-      min-width: 240px;
-    }
-    .steps-box {
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
-      line-height: 1.75;
-    }
-    .data-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
-    .data-table th, .data-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-    .data-table th {
-      color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em;
-      background: rgba(255, 255, 255, 0.04);
-    }
-    .mono-cell { font-family: "Consolas", monospace; font-size: 15px; }
-
-    /* Morphemes & Vowels */
-    .morph-header { margin-bottom: 12px; }
-    .morph-diagram {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding: 14px;
-      background: rgba(6, 11, 24, 0.72); border-radius: 12px; border: 1px solid var(--border);
-    }
-    .morph { display: inline-flex; flex-direction: column; align-items: center; padding: 8px 14px; border-radius: 10px; min-width: 64px; }
-    .morph-sign { font-size: 16px; font-weight: 700; opacity: 0.85; }
-    .morph-txt { font-size: 22px; font-weight: 700; }
-    .morph-lbl { font-size: 11px; margin-top: 2px; opacity: 0.85; }
-    .morph-prefix { background: rgba(59,130,246,0.22); border: 1px solid #60a5fa; color: #bfdbfe; }
-    .morph-root   { background: rgba(16,185,129,0.22); border: 1px solid #34d399; color: #a7f3d0; }
-    .morph-suffix { background: rgba(245,158,11,0.22); border: 1px solid #fbbf24; color: #fde68a; }
-    .morph-ending { background: rgba(236,72,153,0.22); border: 1px solid #f472b6; color: #fbcfe8; }
-
-    .legend { display: flex; gap: 18px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
-    .word-card {
-      background: rgba(6, 11, 24, 0.65); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px 16px; margin-bottom: 10px;
-    }
-    .book-clickable {
-      cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
-    }
-    .book-clickable:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent) !important;
-      background: rgba(99, 102, 241, 0.14) !important;
-    }
-    .ex-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-      gap: 8px;
-      margin: 10px 0 16px;
-    }
-    .ex-num-btn {
-      padding: 8px 7px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      font-weight: 700;
-      font-size: 13.5px;
-      cursor: pointer;
-      transition: all 0.14s;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      align-items: center;
-    }
-    .ex-num-btn small {
-      font-size: 10.5px;
-      font-weight: 500;
-      color: var(--muted);
-      max-width: 100%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ex-num-btn.active small { color: rgba(255,255,255,0.88); }
-    .ex-num-btn:hover {
-      border-color: var(--accent);
-      background: var(--accent-glow);
-      transform: translateY(-1px);
-    }
-    .ex-num-btn.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      border-color: transparent;
-      color: #fff;
-      box-shadow: 0 4px 14px var(--accent-glow);
-    }
-    .word-visual { font-size: 26px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 6px; }
-    .vowel-stressed { color: #4ade80; background: rgba(34,197,94,0.2); border-radius: 6px; padding: 0 3px; }
-    .vowel-unstressed { color: #fbbf24; background: rgba(245,158,11,0.22); border-bottom: 2px solid #f59e0b; border-radius: 4px; padding: 0 3px; }
-    .word-meta { font-size: 13.5px; color: var(--muted); }
-    .check-word { margin-top: 6px; font-size: 13.5px; color: #93c5fd; }
-
-    .meta-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .pill { background: rgba(255,255,255,0.08); border: 1px solid var(--border); border-radius: 99px; padding: 4px 12px; font-size: 13px; }
-    .badge { font-size: 11.5px; padding: 3px 9px; border-radius: 99px; font-weight: 600; }
-    .badge-ok { background: rgba(34,197,94,0.22); color: #4ade80; }
-    .badge-warn { background: rgba(245,158,11,0.22); color: #fbbf24; }
-    .error-box { background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.5); color: #fecaca; padding: 14px 16px; border-radius: 12px; }
-    .ai-answer { line-height: 1.7; font-size: 15px; }
-
-    /* Modals */
-    .modal {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68);
-      backdrop-filter: blur(6px);
-      display: flex; align-items: center; justify-content: center; z-index: 200;
-    }
-    .modal.hidden { display: none; }
-    .modal-box {
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 22px 24px;
-      width: 520px;
-      max-width: 94vw;
-      max-height: 90vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-    }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; }
-    .modal-header h3 { font-size: 18px; }
-    .btn-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
-    .modal-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
-    .field-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
-    .field-input {
-      background: rgba(0, 0, 0, 0.38); border: 1px solid var(--border); border-radius: 10px;
-      color: var(--text); padding: 9px 12px; font-size: 14px; outline: none; width: 100%;
-    }
-    .field-input:focus { border-color: var(--accent); }
-    .field-hint { font-size: 12px; color: #4ade80; }
-    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
-
-    /* Wallpaper Studio */
-    .wp-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    .wp-thumb {
-      height: 54px;
-      border-radius: 10px;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition: transform 0.15s, border-color 0.15s;
-      position: relative;
-      overflow: hidden;
-    }
-    .wp-thumb:hover { transform: scale(1.04); border-color: #fff; }
-    .wp-thumb.active { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.6); }
-    .wp-thumb span {
-      position: absolute; bottom: 3px; left: 5px; right: 5px;
-      font-size: 10px; font-weight: 700; text-shadow: 0 1px 3px #000;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .upload-zone {
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      text-align: center;
-      cursor: pointer;
-      background: rgba(255, 255, 255, 0.03);
-      transition: 0.15s;
-      font-size: 13.5px;
-    }
-    .upload-zone:hover { border-color: var(--accent); background: var(--accent-glow); }
-    .slider-row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
-    .slider-row label { width: 150px; color: var(--muted); }
-    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
-    .slider-row span { width: 42px; text-align: right; font-family: Consolas, monospace; font-size: 12.5px; }
-
-    /* Auth Screen & Profile */
-    .auth-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 500;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(5, 9, 20, 0.72);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      padding: 16px;
-    }
-    .auth-card {
-      width: 420px;
-      max-width: 95vw;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 22px;
-      padding: 26px 26px 22px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .auth-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.35);
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-    }
-    .auth-tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 9px;
-      border-radius: 9px;
-      font-weight: 700;
-      font-size: 13.5px;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .auth-tab.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-    }
-    .user-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 11px;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.32);
-      border: 1px solid var(--border);
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .admin-tag {
-      background: linear-gradient(135deg, #f59e0b, #ef4444);
-      color: #fff;
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 99px;
-      letter-spacing: 0.04em;
-    }
-    .admin-nav-btn {
-      width: 100%;
-      margin-bottom: 8px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(245, 158, 11, 0.65);
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(239, 68, 68, 0.24));
-      color: #fde68a;
-      font-weight: 800;
-      font-size: 13.5px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: 0.15s;
-    }
-    .admin-nav-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
-    .school-banner {
-      border-radius: 14px;
-      padding: 10px 16px;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(99, 102, 241, 0.22));
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      font-size: 13.5px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .adm-modal-box { width: 760px; max-width: 96vw; }
-    .adm-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-    .adm-tab {
-      padding: 7px 13px; border-radius: 9px; border: 1px solid var(--border);
-      background: rgba(255,255,255,0.05); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .adm-tab.active { background: linear-gradient(135deg, #f59e0b, #ef4444); border-color: transparent; color: #fff; }
-  </style>
+  @media (max-width:900px){.photo-controls{grid-template-columns:1fr;}.photo-controls .btn-primary{width:100%}.topbar{flex-direction:column;align-items:flex-start}.topbar-right{margin-left:0}}
+</style>
 </head>
 <body>
-  <div id="wallpaper-bg"></div>
-  <div id="wallpaper-dim"></div>
+ <div id="wallpaper-bg"></div>
+ <div id="wallpaper-dim"></div>
 
-  <!-- Auth Overlay (Login / Registration) -->
-  <div id="auth-overlay" class="auth-overlay">
-    <div class="auth-card">
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:2px;">
-        <div class="brand-logo" id="auth-brand-logo">🎓</div>
-        <div>
-          <div style="font-size:19px;font-weight:800;" id="auth-brand-title">Решатель ДЗ</div>
-          <div style="font-size:12.5px;color:var(--muted);">Вход в систему и личный кабинет</div>
+ <!-- Auth Overlay (Login / Registration) -->
+ <div id="auth-overlay" class="auth-overlay">
+ <div class="auth-card">
+ <div style="display:flex;align-items:center;gap:12px;margin-bottom:2px;">
+ <div class="brand-logo" id="auth-brand-logo">ДЗ</div>
+ <div>
+ <div style="font-size:19px;font-weight:800;" id="auth-brand-title">Решатель ДЗ</div>
+ <div class="auth-sub" id="auth-brand-sub" style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;">Вход в личный кабинет. Доступ к предметам, ГДЗ и решателю.</div>
+ <div style="font-size:12.5px;color:var(--muted);">Вход в систему и личный кабинет</div>
+ </div>
+ </div>
+
+ <div class="auth-tabs">
+ <button id="auth-tab-login" class="auth-tab active">Вход</button>
+ <button id="auth-tab-reg" class="auth-tab">Регистрация</button>
+ </div>
+
+ <div>
+ <label class="field-label">Логин</label>
+ <input id="auth-login" class="field-input" type="text" placeholder="Введите логин..." autocomplete="username" />
+ </div>
+ <div>
+ <label class="field-label">Пароль</label>
+ <input id="auth-pass" class="field-input" type="password" placeholder="Введите пароль..." autocomplete="current-password" />
+ </div>
+ <div id="auth-reg-extra" class="hidden">
+ <label class="field-label">Ваш класс</label>
+ <select id="auth-grade" class="field-input">
+ <option value="1">1 класс</option><option value="2">2 класс</option><option value="3">3 класс</option>
+ <option value="4">4 класс</option><option value="5">5 класс</option><option value="6">6 класс</option>
+ <option value="7" selected>7 класс</option><option value="8">8 класс</option><option value="9">9 класс</option>
+ <option value="10">10 класс</option><option value="11">11 класс</option>
+ </select>
+ </div>
+
+ <!-- Device HWID / UID & Activation Key -->
+ <div id="auth-hwid-box" style="background:rgba(0,0,0,0.34);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+ <span style="font-size:11.5px;color:var(--muted);font-weight:600;">Твой UID / HWID устройства:</span>
+ <button id="btn-copy-my-hwid" type="button" class="btn-ghost" style="padding:2px 8px;font-size:11.5px;">Копировать</button>
+ </div>
+ <div id="auth-my-hwid" class="mono-cell accent" style="font-size:13.5px;font-weight:700;letter-spacing:0.04em;">HWID-...</div>
+ <div id="auth-key-wrap" class="hidden" style="margin-top:4px;">
+ <label class="field-label" style="color:#8a5a1a;">Ключ активации (выдаётся под твой HWID)</label>
+ <input id="auth-license-key" class="field-input mono-cell" type="text" placeholder="KEY-XXXX-XXXX-XXXX" />
+ </div>
+ </div>
+
+ <div id="auth-error" class="error-box hidden" style="padding:9px 12px;font-size:13px;"></div>
+ <button id="btn-auth-submit" class="btn-primary" style="width:100%;">Войти</button>
+ </div>
+ </div>
+
+ <div class="app-shell">
+ <!-- Sidebar -->
+ <aside class="sidebar glass">
+ <div class="brand">
+ <div class="brand-logo" id="brand-logo">ДЗ</div>
+ <div>
+ <div class="brand-title" id="brand-title">Решатель ДЗ</div>
+ <div class="brand-sub" id="brand-sub">Предметы, учебники и решения</div>
+ </div>
+ </div>
+
+ <button id="btn-admin-panel" class="admin-nav-btn hidden">Админ-панель</button>
+
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+ <button id="btn-photo-mode" class="photo-nav-btn" style="margin-bottom:0;padding:9px 8px;font-size:12.5px;">Фото задания</button>
+ <button id="btn-books-mode" class="photo-nav-btn" style="margin-bottom:0;padding:9px 8px;font-size:12.5px;">Учебники</button>
+ </div>
+
+ <input id="subject-search" class="search-box" type="text" placeholder="Найти предмет..." />
+ <nav id="subject-list" class="subject-list"></nav>
+
+ <div class="sidebar-footer">
+ <button id="btn-wallpaper" class="sidebar-btn">Обои</button>
+ <button id="btn-settings" class="sidebar-btn">Настройки ИИ</button>
+ </div>
+ </aside>
+
+ <!-- Main -->
+ <main class="main">
+ <div id="school-banner" class="school-banner glass hidden">
+ <div id="school-banner-text" style="flex:1;font-weight:600;"></div>
+ </div>
+
+ <header class="topbar glass">
+ <div class="subject-header">
+ <span id="active-icon" class="subject-icon">•</span>
+ <div>
+ <h1 id="active-subject-name">Русский язык</h1>
+ <p id="active-filter-desc" class="subtitle">Режим / фильтр и введите задание</p>
+ </div>
+ </div>
+ <div class="topbar-right">
+ <div class="mode-switch">
+ <button id="mode-offline" class="mode-btn active">Офлайн</button>
+ <button id="mode-ai" class="mode-btn">ИИ-режим</button>
+ </div>
+ <div id="user-pill" class="user-pill hidden">
+ <span id="user-pill-name"></span>
+ <span id="user-pill-role" class="admin-tag hidden">Админ</span>
+ <button id="btn-logout" class="btn-ghost" style="padding:3px 8px;font-size:11.5px;">Выйти</button>
+ </div>
+ </div>
+ </header>
+
+ <section id="filters-section" class="filters-card glass">
+ <div class="section-label">Режим / фильтр</div>
+ <div id="filter-chips" class="filter-chips"></div>
+ </section>
+
+ <section id="text-input-section" class="input-card glass">
+ <div class="input-row">
+ <textarea id="query-input" rows="2" placeholder="Введите задание..."></textarea>
+ <button id="btn-solve" class="btn-primary">Решить</button>
+ </div>
+ <div class="examples-row">
+ <span class="examples-label">Примеры</span>
+ <div id="example-chips" class="example-chips"></div>
+ </div>
+ </section>
+
+ <section id="books-input-section" class="input-card glass hidden">
+ <div class="input-row">
+ <textarea id="book-query-input" rows="2" placeholder="Напишите своё упражнение, пример, слово или автора (напр.: 3/4 + 5/6, 2x + 5 = 17, подснежник, Виленкин)..."></textarea>
+ <button id="btn-detect-book" class="btn-primary">Решить и найти учебник</button>
+ </div>
+ <div class="photo-controls">
+ <select id="book-subj-filter" class="field-input">
+ <option value="">Все предметы (15)</option>
+ <option value="Русский язык">Русский язык</option>
+ <option value="Математика">Математика</option>
+ <option value="Алгебра">Алгебра</option>
+ <option value="Геометрия">Геометрия</option>
+ <option value="Физика">Физика</option>
+ <option value="Химия">Химия</option>
+ <option value="Английский язык">Английский язык</option>
+ <option value="Информатика">Информатика</option>
+ <option value="История">История</option>
+ <option value="География">География</option>
+ <option value="Биология">Биология</option>
+ <option value="Литература">Литература</option>
+ <option value="Обществознание">Обществознание</option>
+ <option value="Астрономия">Астрономия</option>
+ <option value="ОБЖ и Музыка">ОБЖ и Музыка</option>
+ </select>
+ <select id="book-grade-filter" class="field-input" style="max-width:150px;">
+ <option value="">Все классы</option>
+ <option value="1">1 класс</option><option value="2">2 класс</option><option value="3">3 класс</option>
+ <option value="4">4 класс</option><option value="5">5 класс</option><option value="6">6 класс</option>
+ <option value="7">7 класс</option><option value="8">8 класс</option><option value="9">9 класс</option>
+ <option value="10">10 класс</option><option value="11">11 класс</option>
+ </select>
+ <button id="btn-show-all-books" class="btn-ghost">Все учебники</button>
+ </div>
+ </section>
+
+ <section id="photo-input-section" class="input-card glass hidden">
+ <div id="photo-dropzone" class="photo-dropzone">
+          <div style="font-weight:600;font-size:15px;color:var(--text);">Фото задания</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:6px;">Перетащите фото, вставьте из буфера или выберите файл</div>
+          <div style="margin-top:10px;"><span class="btn-ghost" style="display:inline-flex;">Выбрать файл</span></div>
         </div>
-      </div>
-
-      <div class="auth-tabs">
-        <button id="auth-tab-login" class="auth-tab active">🔑 Вход</button>
-        <button id="auth-tab-reg" class="auth-tab">✨ Регистрация</button>
-      </div>
-
-      <div>
-        <label class="field-label">Логин</label>
-        <input id="auth-login" class="field-input" type="text" placeholder="Введите логин..." autocomplete="username" />
-      </div>
-      <div>
-        <label class="field-label">Пароль</label>
-        <input id="auth-pass" class="field-input" type="password" placeholder="Введите пароль..." autocomplete="current-password" />
-      </div>
-      <div id="auth-reg-extra" class="hidden">
-        <label class="field-label">Ваш класс</label>
-        <select id="auth-grade" class="field-input">
-          <option value="1">1 класс</option><option value="2">2 класс</option><option value="3">3 класс</option>
-          <option value="4">4 класс</option><option value="5">5 класс</option><option value="6">6 класс</option>
-          <option value="7" selected>7 класс</option><option value="8">8 класс</option><option value="9">9 класс</option>
-          <option value="10">10 класс</option><option value="11">11 класс</option>
-        </select>
-      </div>
-
-      <!-- Device HWID / UID & Activation Key -->
-      <div id="auth-hwid-box" style="background:rgba(0,0,0,0.34);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span style="font-size:11.5px;color:var(--muted);font-weight:600;">Твой UID / HWID устройства:</span>
-          <button id="btn-copy-my-hwid" type="button" class="btn-ghost" style="padding:2px 8px;font-size:11.5px;">📋 Копировать</button>
-        </div>
-        <div id="auth-my-hwid" class="mono-cell accent" style="font-size:13.5px;font-weight:700;letter-spacing:0.04em;">HWID-...</div>
-        <div id="auth-key-wrap" class="hidden" style="margin-top:4px;">
-          <label class="field-label" style="color:#fde68a;">🔐 Ключ активации (выдаётся под твой HWID)</label>
-          <input id="auth-license-key" class="field-input mono-cell" type="text" placeholder="KEY-XXXX-XXXX-XXXX" />
-        </div>
-      </div>
-
-      <div id="auth-error" class="error-box hidden" style="padding:9px 12px;font-size:13px;"></div>
-      <button id="btn-auth-submit" class="btn-primary" style="width:100%;">Войти</button>
-    </div>
-  </div>
-
-  <div class="app-shell">
-    <!-- Sidebar -->
-    <aside class="sidebar glass">
-      <div class="brand">
-        <div class="brand-logo" id="brand-logo">🎓</div>
-        <div>
-          <div class="brand-title" id="brand-title">Решатель ДЗ</div>
-          <div class="brand-sub" id="brand-sub">15 предметов · Своё ГДЗ</div>
-        </div>
-      </div>
-
-      <button id="btn-admin-panel" class="admin-nav-btn hidden">👑 Админ-панель</button>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
-        <button id="btn-photo-mode" class="photo-nav-btn" style="margin-bottom:0;padding:9px 8px;font-size:12.5px;">
-          <span>📸</span>
-          <span>По фото</span>
-        </button>
-        <button id="btn-books-mode" class="photo-nav-btn" style="margin-bottom:0;padding:9px 8px;font-size:12.5px;">
-          <span>📚</span>
-          <span>Учебники</span>
-        </button>
-      </div>
-
-      <input id="subject-search" class="search-box" type="text" placeholder="🔍 Найти предмет..." />
-      <nav id="subject-list" class="subject-list"></nav>
-
-      <div class="sidebar-footer">
-        <button id="btn-wallpaper" class="sidebar-btn">🎨 Обои</button>
-        <button id="btn-settings" class="sidebar-btn">🤖 ИИ API</button>
-      </div>
-    </aside>
-
-    <!-- Main -->
-    <main class="main">
-      <div id="school-banner" class="school-banner glass hidden">
-        <span style="font-size:18px;">📢</span>
-        <div id="school-banner-text" style="flex:1;font-weight:600;"></div>
-      </div>
-
-      <header class="topbar glass">
-        <div class="subject-header">
-          <span id="active-icon" class="subject-icon">📖</span>
-          <div>
-            <h1 id="active-subject-name">Русский язык</h1>
-            <p id="active-filter-desc" class="subtitle">Выберите фильтр ниже</p>
-          </div>
-        </div>
-        <div class="topbar-right">
-          <div class="mode-switch">
-            <button id="mode-offline" class="mode-btn active">⚡ Офлайн</button>
-            <button id="mode-ai" class="mode-btn">🤖 ИИ-режим</button>
-          </div>
-          <div id="user-pill" class="user-pill hidden">
-            <span id="user-pill-name"></span>
-            <span id="user-pill-role" class="admin-tag hidden">ADMIN</span>
-            <button id="btn-logout" class="btn-ghost" style="padding:3px 8px;font-size:11.5px;">Выйти</button>
-          </div>
-        </div>
-      </header>
-
-      <section id="filters-section" class="filters-card glass">
-        <div class="section-label">Фильтры предмета</div>
-        <div id="filter-chips" class="filter-chips"></div>
-      </section>
-
-      <section id="text-input-section" class="input-card glass">
-        <div class="input-row">
-          <textarea id="query-input" rows="2" placeholder="Введите задание..."></textarea>
-          <button id="btn-solve" class="btn-primary">Решить</button>
-        </div>
-        <div class="examples-row">
-          <span class="examples-label">Примеры:</span>
-          <div id="example-chips" class="example-chips"></div>
-        </div>
-      </section>
-
-      <section id="books-input-section" class="input-card glass hidden">
-        <div class="input-row">
-          <textarea id="book-query-input" rows="2" placeholder="Напишите своё упражнение, пример, слово или автора (напр.: 3/4 + 5/6, 2x + 5 = 17, подснежник, Виленкин)..."></textarea>
-          <button id="btn-detect-book" class="btn-primary">⚡ Решить и найти учебник</button>
-        </div>
-        <div class="photo-controls">
-          <select id="book-subj-filter" class="field-input">
-            <option value="">Все предметы (15)</option>
-            <option value="Русский язык">Русский язык</option>
-            <option value="Математика">Математика</option>
-            <option value="Алгебра">Алгебра</option>
-            <option value="Геометрия">Геометрия</option>
-            <option value="Физика">Физика</option>
-            <option value="Химия">Химия</option>
-            <option value="Английский язык">Английский язык</option>
-            <option value="Информатика">Информатика</option>
-            <option value="История">История</option>
-            <option value="География">География</option>
-            <option value="Биология">Биология</option>
-            <option value="Литература">Литература</option>
-            <option value="Обществознание">Обществознание</option>
-            <option value="Астрономия">Астрономия</option>
-            <option value="ОБЖ и Музыка">ОБЖ и Музыка</option>
+ <input id="photo-file-input" type="file" accept="image/*" style="display:none" />
+ </div>
+ <div id="photo-preview-wrap" class="photo-preview-wrap hidden">
+ <img id="photo-preview-img" class="photo-preview-img" alt="Фото задания" />
+ <button id="btn-remove-photo" class="photo-remove-btn" title="Удалить фото">Удалить</button>
+ </div>
+ <div id="photo-progress-wrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+ <div id="photo-progress-text" style="font-size:13px;color:var(--muted);">Распознаю текст...</div>
+ <div style="height:8px;background:#e7e1d7;border-radius:99px;overflow:hidden;">
+ <div id="photo-progress-bar" style="height:100%;width:0%;background:#245a49;transition:width 0.15s;"></div>
+ </div>
+ </div>
+ <div class="photo-controls">
+ <select id="photo-engine-select" class="field-input">
+            <option value="free">Бесплатно (без ключа, OCR)</option>
+            <option value="api">Через API-ключ (Gemini / OpenAI)</option>
           </select>
-          <select id="book-grade-filter" class="field-input" style="max-width:150px;">
-            <option value="">Все классы</option>
-            <option value="1">1 класс</option><option value="2">2 класс</option><option value="3">3 класс</option>
-            <option value="4">4 класс</option><option value="5">5 класс</option><option value="6">6 класс</option>
-            <option value="7">7 класс</option><option value="8">8 класс</option><option value="9">9 класс</option>
-            <option value="10">10 класс</option><option value="11">11 класс</option>
-          </select>
-          <button id="btn-show-all-books" class="btn-ghost">Все учебники</button>
-        </div>
-      </section>
-
-      <section id="photo-input-section" class="input-card glass hidden">
-        <div id="photo-dropzone" class="photo-dropzone">
-          <div style="font-size:32px;">📸</div>
-          <div style="font-weight:700;font-size:15px;">Перетащите фото ДЗ сюда, нажмите для выбора или вставьте скриншот (Ctrl+V)</div>
-          <div style="font-size:12.5px;color:var(--muted);">Работает <b>бесплатно и без API-ключей</b> — встроенное распознавание текста (OCR) + авто-решатель!</div>
-          <input id="photo-file-input" type="file" accept="image/*" style="display:none" />
-        </div>
-        <div id="photo-preview-wrap" class="photo-preview-wrap hidden">
-          <img id="photo-preview-img" class="photo-preview-img" alt="Фото задания" />
-          <button id="btn-remove-photo" class="photo-remove-btn" title="Удалить фото">✕</button>
-        </div>
-        <div id="photo-progress-wrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
-          <div id="photo-progress-text" style="font-size:13px;color:var(--muted);">Загрузка распознавания...</div>
-          <div style="height:8px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;">
-            <div id="photo-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#0ea5e9,#8b5cf6);transition:width 0.15s;"></div>
-          </div>
-        </div>
-        <div class="photo-controls">
-          <select id="photo-engine-select" class="field-input">
-            <option value="free">⚡ Бесплатно (без ключа · OCR)</option>
-            <option value="api">🤖 Через API-ключ (Gemini / OpenAI)</option>
-          </select>
-          <select id="photo-subject-select" class="field-input">
-            <option value="Автоопределение">Предмет: Автоопределение</option>
-            <option value="Математика / Алгебра / Геометрия">Математика / Алгебра / Геометрия</option>
+ <select id="photo-subject-select" class="field-input">
+            <option value="Автоопределение">Предмет: автоопределение</option>
+            <option value="Математика / алгебра / геометрия">Математика / алгебра / геометрия</option>
             <option value="Русский язык">Русский язык</option>
             <option value="Физика">Физика</option>
             <option value="Химия">Химия</option>
             <option value="Английский язык">Английский язык</option>
             <option value="Информатика">Информатика</option>
-            <option value="Биология / География / История">Биология / География / История</option>
+            <option value="История / обществознание / литература">История / обществознание / литература</option>
           </select>
-          <input id="photo-note-input" class="field-input" type="text" style="flex:1;" placeholder="Что сделать (необязательно): столбик, по составу, по звукам, ударения..." />
-          <button id="btn-solve-photo" class="btn-primary">📸 Распознать и решить</button>
-        </div>
-      </section>
+ <input id="photo-note-input" class="field-input" type="text" style="flex:1;" placeholder="Уточнение (необязательно): номер, что найти, куда подставить" />
+ <button id="btn-solve-photo" class="btn-primary">Распознать и решить по фото</button>
+ </div>
+ </section>
 
-      <section class="result-card glass">
-        <div class="result-header">
-          <h2 id="result-title">Результат решения</h2>
-          <div class="result-actions">
-            <button id="btn-copy" class="btn-ghost">📋 Копировать</button>
-            <button id="btn-ask-ai" class="btn-ghost">🤖 Спросить ИИ</button>
-          </div>
-        </div>
-        <div id="result-body" class="result-body">
-          <div class="empty-state">
-            <div class="empty-icon">✨</div>
-            <div>Выберите предмет, нужный фильтр, введите задание или кликните по примеру выше — ответ появится мгновенно!</div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+ <section class="result-card glass">
+ <div class="result-header">
+ <h2 id="result-title">Готовое решение</h2>
+ <div class="result-actions">
+ <button id="btn-copy" class="btn-ghost">Скопировать</button>
+ <button id="btn-ask-ai" class="btn-ghost">Спросить ИИ</button>
+ </div>
+ </div>
+ <div id="result-body" class="result-body">
+ <div class="empty-state"><div>Введите условие слева и нажмите «Решить». Ответ появится здесь.</div></div>
+ </div>
+ </div>
+ </section>
+ </main>
+ </div>
 
-  <!-- Admin Panel Modal (ULTRA-SIMPLE · ONLY for skripachovskiy & kinder) -->
-  <div id="admin-modal" class="modal hidden">
-    <div class="modal-box adm-modal-box">
-      <div class="modal-header">
-        <h3>👑 Админка ГДЗ <span id="adm-who" class="admin-tag" style="margin-left:6px;"></span></h3>
-        <button id="btn-close-admin" class="btn-close">✕</button>
-      </div>
+ <!-- Admin Panel Modal (ULTRA-SIMPLE · ONLY for skripachovskiy & kinder) -->
+ <div id="admin-modal" class="modal hidden">
+ <div class="modal-box adm-modal-box">
+ <div class="modal-header">
+ <h3>Админка ГДЗ <span id="adm-who" class="admin-tag" style="margin-left:6px;"></span></h3>
+ <button id="btn-close-admin" class="btn-close" aria-label="Закрыть">×</button>
+ </div>
 
-      <div class="adm-tabs">
-        <button class="adm-tab active" data-tab="gdz" onclick="switchAdminTab('gdz')">➕ 1. Номер</button>
-        <button class="adm-tab" data-tab="share" onclick="switchAdminTab('share')">🚀 2. В школу</button>
-        <button class="adm-tab" data-tab="hwid" onclick="switchAdminTab('hwid')">🔐 3. HWID / Ключи</button>
-        <button class="adm-tab" data-tab="users" onclick="switchAdminTab('users')">👥 4. Юзеры и Бренд</button>
-      </div>
+ <div class="adm-tabs">
+ <button class="adm-tab active" data-tab="gdz" onclick="switchAdminTab('gdz')">Учебники / номера</button>
+ <button class="adm-tab" data-tab="share" onclick="switchAdminTab('share')">2. В школу</button>
+ <button class="adm-tab" data-tab="hwid" onclick="switchAdminTab('hwid')">3. HWID / Ключи</button>
+ <button class="adm-tab" data-tab="users" onclick="switchAdminTab('users')">4. Юзеры и Бренд</button>
+ </div>
 
-      <!-- TAB 1: SUPER SIMPLE 3-STEP GDZ CONVEYOR -->
-      <div id="adm-pane-gdz" style="display:flex;flex-direction:column;gap:10px;">
-        <!-- Step 1 -->
-        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-            <span style="font-size:13px;font-weight:700;color:#93c5fd;">ШАГ 1. Выбери учебник</span>
-            <button id="btn-toggle-newbook" class="btn-ghost" style="padding:3px 10px;font-size:12px;">➕ Нет нужного учебника?</button>
-          </div>
-          <select id="adm-book-select" class="field-input"></select>
+ <!-- TAB 1: SUPER SIMPLE 3-STEP GDZ CONVEYOR -->
+ <div id="adm-pane-gdz" style="display:flex;flex-direction:column;gap:10px;">
+ <!-- Step 1 -->
+ <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+ <span style="font-size:13px;font-weight:700;color:var(--accent);">ШАГ 1. Выбери учебник</span>
+ <button id="btn-toggle-newbook" class="btn-ghost" style="padding:3px 10px;font-size:12px;">Нет нужного учебника?</button>
+ </div>
+ <select id="adm-book-select" class="field-input"></select>
 
-          <!-- Compact inline New Textbook form -->
-          <div id="adm-newbook-box" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:8px;">
-            <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;">
-              <select id="adm-nb-subj" class="field-input">
-                <option>Математика</option><option>Алгебра</option><option>Геометрия</option>
-                <option>Русский язык</option><option>Физика</option><option>Химия</option>
-                <option>Английский язык</option><option>Информатика</option><option>История</option>
-                <option>География</option><option>Биология</option><option>Литература</option>
-                <option>Обществознание</option><option>Астрономия</option><option>ОБЖ и Музыка</option>
-              </select>
-              <input id="adm-nb-grades" class="field-input" value="7" placeholder="Класс (7)" />
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <input id="adm-nb-title" class="field-input" placeholder="Название (напр. Алгебра 7 кл)" />
-              <input id="adm-nb-authors" class="field-input" placeholder="Автор (напр. Макарычев)" />
-            </div>
-            <button id="btn-adm-add-book" class="btn-primary" style="min-height:36px;font-size:13px;">✅ Создать этот учебник</button>
-            <div id="adm-book-msg" class="field-hint"></div>
-          </div>
-        </div>
+ <!-- Compact inline New Textbook form -->
+ <div id="adm-newbook-box" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:8px;">
+ <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;">
+ <select id="adm-nb-subj" class="field-input">
+ <option>Математика</option><option>Алгебра</option><option>Геометрия</option>
+ <option>Русский язык</option><option>Физика</option><option>Химия</option>
+ <option>Английский язык</option><option>Информатика</option><option>История</option>
+ <option>География</option><option>Биология</option><option>Литература</option>
+ <option>Обществознание</option><option>Астрономия</option><option>ОБЖ и Музыка</option>
+ </select>
+ <input id="adm-nb-grades" class="field-input" value="7" placeholder="Класс (7)" />
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+ <input id="adm-nb-title" class="field-input" placeholder="Название (напр. Алгебра 7 кл)" />
+ <input id="adm-nb-authors" class="field-input" placeholder="Автор (напр. Макарычев)" />
+ </div>
+ <button id="btn-adm-add-book" class="btn-primary" style="min-height:36px;font-size:13px;">Создать этот учебник</button>
+ <div id="adm-book-msg" class="field-hint"></div>
+ </div>
+ </div>
 
-        <!-- Step 2 & 3 -->
-        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:13px;font-weight:700;color:#93c5fd;">ШАГ 2. Номер:</span>
-            <input id="adm-ex-num" class="field-input" style="max-width:110px;font-weight:700;font-size:15px;" placeholder="311" />
-            <input id="adm-ex-task" class="field-input" style="flex:1;min-width:170px;" placeholder="Условие (или пример/слово для авто-решения)" />
-            <button id="btn-adm-autosolve" class="btn-ghost" style="border-color:#38bdf8;color:#7dd3fc;font-weight:700;" title="Автоматически решить то, что написано в Условии">⚡ Решить само</button>
-          </div>
+ <!-- Step 2 & 3 -->
+ <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+ <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+ <span style="font-size:13px;font-weight:700;color:var(--accent);">ШАГ 2. Номер:</span>
+ <input id="adm-ex-num" class="field-input" style="max-width:110px;font-weight:700;font-size:15px;" placeholder="311" />
+ <input id="adm-ex-task" class="field-input" style="flex:1;min-width:170px;" placeholder="Условие (или пример/слово для авто-решения)" />
+ <button id="btn-adm-autosolve" class="btn-ghost" style="border-color:#38bdf8;color:#7dd3fc;font-weight:700;" title="Автоматически решить то, что написано в Условии">Решить само</button>
+ </div>
 
-          <div style="font-size:13px;font-weight:700;color:#93c5fd;margin-top:2px;">ШАГ 3. Вставь решение (фоткой или текстом):</div>
-          <label for="adm-ex-img" style="border:2px dashed rgba(56,189,248,0.55);border-radius:11px;padding:12px;text-align:center;cursor:pointer;background:rgba(56,189,248,0.07);font-size:13.5px;display:block;">
-            📸 <b>Нажми сюда, чтобы выбрать фотку решения</b> — или просто нажми <b>Ctrl+V</b> со скриншотом!
-            <input id="adm-ex-img" type="file" accept="image/*" style="display:none" />
-            <div id="adm-img-status" style="font-size:12px;color:var(--muted);margin-top:4px;">Фото пока не прикреплено</div>
-            <img id="adm-img-preview" class="hidden" style="max-height:110px;border-radius:8px;margin-top:6px;" />
-          </label>
+ <div style="font-size:13px;font-weight:700;color:var(--accent);margin-top:2px;">ШАГ 3. Вставь решение (фоткой или текстом):</div>
+ <label for="adm-ex-img" style="border:2px dashed rgba(56,189,248,0.55);border-radius:11px;padding:12px;text-align:center;cursor:pointer;background:rgba(56,189,248,0.07);font-size:13.5px;display:block;">
+ <b>Нажми сюда, чтобы выбрать фотку решения</b> — или просто нажми <b>Ctrl+V</b> со скриншотом!
+ <input id="adm-ex-img" type="file" accept="image/*" style="display:none" />
+ <div id="adm-img-status" style="font-size:12px;color:var(--muted);margin-top:4px;">Фото пока не прикреплено</div>
+ <img id="adm-img-preview" class="hidden" style="max-height:110px;border-radius:8px;margin-top:6px;" />
+ </label>
 
-          <textarea id="adm-ex-sol" class="field-input" rows="3" placeholder="Или напиши решение текстом сюда..."></textarea>
+ <textarea id="adm-ex-sol" class="field-input" rows="3" placeholder="Или напиши решение текстом сюда..."></textarea>
 
-          <details style="font-size:12px;color:var(--muted);">
-            <summary style="cursor:pointer;">⚙️ Дополнительно (глава и тема — необязательно)</summary>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
-              <input id="adm-ex-ch" class="field-input" placeholder="Глава (по умолч. Наша база)" />
-              <input id="adm-ex-topic" class="field-input" placeholder="Тема (необязательно)" />
-            </div>
-          </details>
+ <details style="font-size:12px;color:var(--muted);">
+ <summary style="cursor:pointer;">Дополнительно (глава и тема — необязательно)</summary>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+ <input id="adm-ex-ch" class="field-input" placeholder="Глава (по умолч. Наша база)" />
+ <input id="adm-ex-topic" class="field-input" placeholder="Тема (необязательно)" />
+ </div>
+ </details>
 
-          <button id="btn-adm-add-ex" class="btn-primary" style="width:100%;min-height:46px;font-size:15px;background:linear-gradient(135deg,#16a34a,#10b981);">✅ СОХРАНИТЬ НОМЕР В ГДЗ (Ctrl+Enter)</button>
-          <div id="adm-gdz-msg" class="field-hint" style="text-align:center;font-size:13px;"></div>
-        </div>
+ <button id="btn-adm-add-ex" class="btn-primary" style="width:100%;min-height:46px;font-size:15px;background:#245a49;">СОХРАНИТЬ НОМЕР В ГДЗ (Ctrl+Enter)</button>
+ <div id="adm-gdz-msg" class="field-hint" style="text-align:center;font-size:13px;"></div>
+ </div>
 
-        <!-- Quick list of already added numbers in selected textbook -->
-        <div style="background:rgba(0,0,0,0.22);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
-          <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;" id="adm-added-title">Добавленные вами номера в этот учебник:</div>
-          <div id="adm-added-list" style="display:flex;flex-wrap:wrap;gap:6px;max-height:110px;overflow-y:auto;"></div>
-        </div>
-      </div>
+ <!-- Quick list of already added numbers in selected textbook -->
+ <div style="background:rgba(0,0,0,0.22);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
+ <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;" id="adm-added-title">Добавленные вами номера в этот учебник:</div>
+ <div id="adm-added-list" style="display:flex;flex-wrap:wrap;gap:6px;max-height:110px;overflow-y:auto;"></div>
+ </div>
+ </div>
 
-      <!-- TAB 2: SHARE WITH FRIEND & BUILD FOR SCHOOL IN 1 CLICK -->
-      <div id="adm-pane-share" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="word-card" style="margin-bottom:0;border-left:4px solid #22c55e;">
-          <div style="font-size:15px;font-weight:800;margin-bottom:4px;">🚀 Сделать готовый файл для продажи / раздачи в школе</div>
-          <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
-            Нажми одну кнопку — скачается готовый файл со <b>всеми вашими учебниками, номерами, фотками, вашим названием и объявлением</b>. Просто скидывай его ученикам!
-          </div>
-          <button class="btn-primary" style="width:100%;background:linear-gradient(135deg,#16a34a,#10b981);" onclick="buildSchoolHtmlOneClick()">🚀 Скачать готовый файл для школы (1 клик!)</button>
-        </div>
+ <!-- TAB 2: SHARE WITH FRIEND & BUILD FOR SCHOOL IN 1 CLICK -->
+ <div id="adm-pane-share" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+ <div class="word-card" style="margin-bottom:0;border-left:4px solid #22c55e;">
+ <div style="font-size:15px;font-weight:800;margin-bottom:4px;">Сделать готовый файл для продажи / раздачи в школе</div>
+ <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+ Нажми одну кнопку — скачается готовый файл со <b>всеми вашими учебниками, номерами, фотками, вашим названием и объявлением</b>. Просто скидывай его ученикам!
+ </div>
+ <button class="btn-primary" style="width:100%;background:#245a49;" onclick="buildSchoolHtmlOneClick()">Скачать готовый файл для школы (1 клик!)</button>
+ </div>
 
-        <div class="word-card" style="margin-bottom:0;border-left:4px solid #38bdf8;">
-          <div style="font-size:15px;font-weight:800;margin-bottom:4px;">🤝 Совместная работа (skripachovskiy + kinder)</div>
-          <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
-            Ты делаешь одни предметы, друг — другие. Чтобы объединить всё в одну базу:
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <button class="btn-ghost" style="padding:12px;font-weight:700;" onclick="exportAdminBundleJson()">📤 1. Скинуть свои номера другу</button>
-            <button class="btn-ghost" style="padding:12px;font-weight:700;" onclick="importAdminBundleJson()">📥 2. Загрузить номера от друга</button>
-          </div>
-        </div>
-        <div id="adm-share-msg" class="field-hint" style="text-align:center;font-size:13px;"></div>
-      </div>
+ <div class="word-card" style="margin-bottom:0;border-left:4px solid #38bdf8;">
+ <div style="font-size:15px;font-weight:600;margin-bottom:4px;color:var(--text);">Совместная работа</div>
+ <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+ Ты делаешь одни предметы, друг — другие. Чтобы объединить всё в одну базу:
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+ <button class="btn-ghost" style="padding:12px;font-weight:700;" onclick="exportAdminBundleJson()">1. Скинуть свои номера другу</button>
+ <button class="btn-ghost" style="padding:12px;font-weight:700;" onclick="importAdminBundleJson()">2. Загрузить номера от друга</button>
+ </div>
+ </div>
+ <div id="adm-share-msg" class="field-hint" style="text-align:center;font-size:13px;"></div>
+ </div>
 
-      <!-- TAB 3: HWID / UID LICENSE GENERATOR -->
-      <div id="adm-pane-hwid" class="hidden" style="display:flex;flex-direction:column;gap:11px;">
-        <div class="word-card" style="margin-bottom:0;border-left:4px solid #f59e0b;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div>
-            <div style="font-weight:800;font-size:14.5px;">🔒 Защита по HWID / UID (анти-слив)</div>
-            <div style="font-size:12.5px;color:var(--muted);">Если включить, ученики не смогут зайти без персонального ключа под их устройство (админы входят без ключа).</div>
-          </div>
-          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:13.5px;">
-            <input id="adm-require-hwid" type="checkbox" style="width:18px;height:18px;accent-color:#f59e0b;" />
-            <span id="adm-hwid-toggle-lbl">Выкл</span>
-          </label>
-        </div>
+ <!-- TAB 3: HWID / UID LICENSE GENERATOR -->
+ <div id="adm-pane-hwid" class="hidden" style="display:flex;flex-direction:column;gap:11px;">
+ <div class="word-card" style="margin-bottom:0;border-left:4px solid #f59e0b;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+ <div>
+ <div style="font-weight:800;font-size:14.5px;">Защита по HWID / UID (анти-слив)</div>
+ <div style="font-size:12.5px;color:var(--muted);">Если включить, ученики не смогут зайти без персонального ключа под их устройство (админы входят без ключа).</div>
+ </div>
+ <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:13.5px;">
+ <input id="adm-require-hwid" type="checkbox" style="width:18px;height:18px;accent-color:#f59e0b;" />
+ <span id="adm-hwid-toggle-lbl">Выкл</span>
+ </label>
+ </div>
 
-        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-          <div style="font-size:13.5px;font-weight:700;color:#93c5fd;">🔑 Выдать ключ активации (под HWID или одноразовый)</div>
-          <div style="display:grid;grid-template-columns:1fr 180px;gap:8px;">
-            <input id="adm-client-hwid" class="field-input mono-cell" placeholder="HWID ученика (или пусто = авто-привязка при 1-м входе)" />
-            <input id="adm-client-name" class="field-input" placeholder="Кому (напр. Ваня 6А)" />
-          </div>
-          <button id="btn-gen-hwid-key" class="btn-primary" style="min-height:40px;font-size:14px;">🔑 Сгенерировать ключ для этого HWID</button>
-          <div id="adm-generated-key-box" class="hidden" style="background:rgba(34,197,94,0.14);border:1px solid #22c55e;border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <div>
-              <div style="font-size:11.5px;color:#86efac;">Готовый ключ (работает ТОЛЬКО на этом устройстве):</div>
-              <div id="adm-generated-key" class="mono-cell" style="font-size:17px;font-weight:800;color:#fff;"></div>
-            </div>
-            <button id="btn-copy-gen-key" class="btn-ghost" style="border-color:#22c55e;color:#4ade80;">📋 Копировать</button>
-          </div>
-        </div>
+ <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+ <div style="font-size:13.5px;font-weight:700;color:var(--accent);">Выдать ключ активации (под HWID или одноразовый)</div>
+ <div style="display:grid;grid-template-columns:1fr 180px;gap:8px;">
+ <input id="adm-client-hwid" class="field-input mono-cell" placeholder="HWID ученика (или пусто = авто-привязка при 1-м входе)" />
+ <input id="adm-client-name" class="field-input" placeholder="Кому (напр. Ваня 6А)" />
+ </div>
+ <button id="btn-gen-hwid-key" class="btn-primary" style="min-height:40px;font-size:14px;">Сгенерировать ключ для этого HWID</button>
+ <div id="adm-generated-key-box" class="hidden" style="background:rgba(34,197,94,0.14);border:1px solid #22c55e;border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+ <div>
+ <div style="font-size:11.5px;color:var(--ok);">Готовый ключ (работает ТОЛЬКО на этом устройстве):</div>
+ <div id="adm-generated-key" class="mono-cell" style="font-size:17px;font-weight:800;color:var(--text);"></div>
+ </div>
+ <button id="btn-copy-gen-key" class="btn-ghost" style="border-color:#22c55e;color:#4ade80;">Копировать</button>
+ </div>
+ </div>
 
-        <div>
-          <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">📋 Выданные ключи (ваша база клиентов):</div>
-          <div id="adm-keys-table" style="max-height:170px;overflow-y:auto;"></div>
-        </div>
-      </div>
+ <div>
+ <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">Выданные ключи (ваша база клиентов):</div>
+ <div id="adm-keys-table" style="max-height:170px;overflow-y:auto;"></div>
+ </div>
+ </div>
 
-      <!-- TAB 4: USERS + BRAND + SCHOOL BANNER -->
-      <div id="adm-pane-users" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-          <div style="font-size:13.5px;font-weight:700;color:#fde68a;">🏷️ Название проекта и школьное объявление</div>
-          <div style="display:grid;grid-template-columns:1fr 80px;gap:8px;">
-            <input id="adm-br-title" class="field-input" placeholder="Название (напр. Школьное ГДЗ PRO)" />
-            <input id="adm-br-logo" class="field-input" placeholder="🎓" />
-          </div>
-          <input id="adm-br-sub" class="field-input" placeholder="Подпись (напр. От skripachovskiy & kinder)" />
-          <input id="adm-br-banner" class="field-input" placeholder="Объявление вверху для всех (оставь пустым, чтобы убрать)" />
-          <button id="btn-adm-save-brand" class="btn-primary" style="min-height:38px;font-size:13.5px;">💾 Сохранить название и объявление</button>
-          <div id="adm-brand-msg" class="field-hint"></div>
-        </div>
+ <!-- TAB 4: USERS + BRAND + SCHOOL BANNER -->
+ <div id="adm-pane-users" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+ <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+ <div style="font-size:13.5px;font-weight:700;color:#8a5a1a;">Название проекта и школьное объявление</div>
+ <div style="display:grid;grid-template-columns:1fr 80px;gap:8px;">
+ <input id="adm-br-title" class="field-input" placeholder="Название (напр. Школьное ГДЗ PRO)" />
+ <input id="adm-br-logo" class="field-input" placeholder="" />
+ </div>
+ <input id="adm-br-sub" class="field-input" placeholder="Подпись (напр. От skripachovskiy & kinder)" />
+ <input id="adm-br-banner" class="field-input" placeholder="Объявление вверху для всех (оставь пустым, чтобы убрать)" />
+ <button id="btn-adm-save-brand" class="btn-primary" style="min-height:38px;font-size:13.5px;">Сохранить название и объявление</button>
+ <div id="adm-brand-msg" class="field-hint"></div>
+ </div>
 
-        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-          <div style="font-size:13.5px;font-weight:700;color:#a7f3d0;">➕ Добавить пользователя</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <input id="adm-nu-login" class="field-input" placeholder="Логин (латиница, от 3 символов)" autocomplete="off" />
-            <input id="adm-nu-pass" class="field-input" type="text" placeholder="Пароль (от 4 символов)" autocomplete="new-password" />
-          </div>
-          <div style="display:grid;grid-template-columns:110px 1fr 38px;gap:8px;align-items:center;">
-            <select id="adm-nu-grade" class="field-input">
-              <option value="1">1 класс</option><option value="2">2 класс</option><option value="3">3 класс</option>
-              <option value="4">4 класс</option><option value="5">5 класс</option><option value="6">6 класс</option>
-              <option value="7" selected>7 класс</option><option value="8">8 класс</option><option value="9">9 класс</option>
-              <option value="10">10 класс</option><option value="11">11 класс</option>
-            </select>
-            <input id="adm-nu-hwid" class="field-input mono-cell" placeholder="HWID устройства (необязательно)" autocomplete="off" />
-            <button type="button" class="btn-ghost" style="height:38px;padding:0;" title="Сгенерировать пароль" onclick="genAdmNewUserPass()">🎲</button>
-          </div>
-          <button id="btn-adm-add-user" class="btn-primary" style="min-height:38px;font-size:13.5px;">➕ Создать аккаунт</button>
-          <div id="adm-nu-msg" class="field-hint"></div>
-        </div>
+ <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+ <div style="font-size:13.5px;font-weight:700;color:var(--accent);">Добавить пользователя</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+ <input id="adm-nu-login" class="field-input" placeholder="Логин (латиница, от 3 символов)" autocomplete="off" />
+ <input id="adm-nu-pass" class="field-input" type="text" placeholder="Пароль (от 4 символов)" autocomplete="new-password" />
+ </div>
+ <div style="display:grid;grid-template-columns:110px 1fr 38px;gap:8px;align-items:center;">
+ <select id="adm-nu-grade" class="field-input">
+ <option value="1">1 класс</option><option value="2">2 класс</option><option value="3">3 класс</option>
+ <option value="4">4 класс</option><option value="5">5 класс</option><option value="6">6 класс</option>
+ <option value="7" selected>7 класс</option><option value="8">8 класс</option><option value="9">9 класс</option>
+ <option value="10">10 класс</option><option value="11">11 класс</option>
+ </select>
+ <input id="adm-nu-hwid" class="field-input mono-cell" placeholder="HWID устройства (необязательно)" autocomplete="off" />
+ <button type="button" class="btn-ghost" style="height:38px;padding:0;" title="Сгенерировать пароль" onclick="genAdmNewUserPass()">Сгенерировать</button>
+ </div>
+ <button id="btn-adm-add-user" class="btn-primary" style="min-height:38px;font-size:13.5px;">Создать аккаунт</button>
+ <div id="adm-nu-msg" class="field-hint"></div>
+ </div>
 
-        <div>
-          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">👥 Зарегистрированные аккаунты:</div>
-          <div id="adm-users-table" style="max-height:210px;overflow-y:auto;"></div>
-        </div>
-      </div>
-    </div>
-  </div>
+ <div>
+ <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Зарегистрированные аккаунты:</div>
+ <div id="adm-users-table" style="max-height:210px;overflow-y:auto;"></div>
+ </div>
+ </div>
+ </div>
+ </div>
 
-  <!-- Wallpaper Studio Modal -->
-  <div id="wp-modal" class="modal hidden">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>🎨 Оформление и свои обои</h3>
-        <button id="btn-close-wp" class="btn-close">✕</button>
-      </div>
-      <div class="field-label">Встроенные темы-обои</div>
-      <div id="wp-presets" class="wp-grid"></div>
+ <!-- Wallpaper Studio Modal -->
+ <div id="wp-modal" class="modal hidden">
+ <div class="modal-box">
+ <div class="modal-header">
+ <h3>Оформление и свои обои</h3>
+ <button id="btn-close-wp" class="btn-close">×</button>
+ </div>
+ <div class="field-label">Встроенные темы-обои</div>
+ <div id="wp-presets" class="wp-grid"></div>
 
-      <div class="field-label">Загрузить свои обои с компьютера (JPG, PNG, WEBP, GIF)</div>
-      <label class="upload-zone" for="wp-file-input">
-        🖼️ Нажмите, чтобы выбрать картинку с ПК (сохранится автоматически)
-        <input id="wp-file-input" type="file" accept="image/*" style="display:none" />
-      </label>
+ <div class="field-label">Загрузить свои обои с компьютера (JPG, PNG, WEBP, GIF)</div>
+ <label class="upload-zone" for="wp-file-input">
+ Нажмите, чтобы выбрать картинку с ПК (сохранится автоматически)
+ <input id="wp-file-input" type="file" accept="image/*" style="display:none" />
+ </label>
 
-      <div class="field-label">Или вставьте прямую ссылку (URL) на картинку</div>
-      <div style="display:flex;gap:8px;">
-        <input id="wp-url-input" class="field-input" type="text" placeholder="https://example.com/wallpaper.jpg" />
-        <button id="btn-apply-url" class="btn-ghost" style="white-space:nowrap;">Применить</button>
-      </div>
+ <div class="field-label">Или вставьте прямую ссылку (URL) на картинку</div>
+ <div style="display:flex;gap:8px;">
+ <input id="wp-url-input" class="field-input" type="text" placeholder="https://example.com/wallpaper.jpg" />
+ <button id="btn-apply-url" class="btn-ghost" style="white-space:nowrap;">Применить</button>
+ </div>
 
-      <div class="field-label" style="margin-top:4px;">Настройки прозрачности стекла, вкладок и иконок</div>
-      <div class="slider-row">
-        <label>Затемнение обоев</label>
-        <input id="sl-dim" type="range" min="0" max="85" value="35" />
-        <span id="val-dim">35%</span>
-      </div>
-      <div class="slider-row">
-        <label>Размытие стекла</label>
-        <input id="sl-blur" type="range" min="0" max="32" value="18" />
-        <span id="val-blur">18px</span>
-      </div>
-      <div class="slider-row">
-        <label>Фон панелей (до 0%)</label>
-        <input id="sl-alpha" type="range" min="0" max="95" value="70" />
-        <span id="val-alpha">70%</span>
-      </div>
-      <div class="slider-row">
-        <label>Видимость вкладок/иконок</label>
-        <input id="sl-ui" type="range" min="5" max="100" value="100" />
-        <span id="val-ui">100%</span>
-      </div>
+ <div class="field-label" style="margin-top:4px;">Настройки прозрачности стекла, вкладок и иконок</div>
+ <div class="slider-row">
+ <label>Затемнение обоев</label>
+ <input id="sl-dim" type="range" min="0" max="85" value="35" />
+ <span id="val-dim">35%</span>
+ </div>
+ <div class="slider-row">
+ <label>Размытие стекла</label>
+ <input id="sl-blur" type="range" min="0" max="32" value="18" />
+ <span id="val-blur">18px</span>
+ </div>
+ <div class="slider-row">
+ <label>Фон панелей (до 0%)</label>
+ <input id="sl-alpha" type="range" min="0" max="95" value="70" />
+ <span id="val-alpha">70%</span>
+ </div>
+ <div class="slider-row">
+ <label>Видимость вкладок/иконок</label>
+ <input id="sl-ui" type="range" min="5" max="100" value="100" />
+ <span id="val-ui">100%</span>
+ </div>
 
-      <div class="modal-footer">
-        <button id="btn-reset-wp" class="btn-ghost">Сбросить</button>
-        <button id="btn-done-wp" class="btn-primary">Готово</button>
-      </div>
-    </div>
-  </div>
+ <div class="modal-footer">
+ <button id="btn-reset-wp" class="btn-ghost">Сбросить</button>
+ <button id="btn-done-wp" class="btn-primary">Готово</button>
+ </div>
+ </div>
+ </div>
 
-  <!-- AI Settings Modal -->
-  <div id="settings-modal" class="modal hidden">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>🤖 Настройки ИИ-режима</h3>
-        <button id="btn-close-modal" class="btn-close">✕</button>
-      </div>
-      <p class="modal-desc">
-        Все 15 предметов работают <b>офлайн</b>. Для сочинений, сложных задач и фото можно подключить ключ Gemini, DeepSeek или OpenAI (хранится локально в браузере).
-      </p>
-      <label class="field-label">Провайдер ИИ</label>
-      <select id="cfg-provider" class="field-input">
-        <option value="gemini">Google Gemini (gemini-2.5-flash · текст + фото)</option>
-        <option value="deepseek">DeepSeek (deepseek-chat / deepseek-reasoner)</option>
-        <option value="openai">OpenAI (gpt-4o-mini · текст + фото)</option>
-      </select>
-      <label class="field-label">API-ключ</label>
-      <input id="cfg-key" type="password" class="field-input" placeholder="Вставьте API-ключ..." />
-      <div id="cfg-key-status" class="field-hint"></div>
-      <label class="field-label">Модель (необязательно)</label>
-      <input id="cfg-model" type="text" class="field-input" placeholder="По умолчанию: gemini-2.5-flash / deepseek-chat / gpt-4o-mini" />
-      <div class="modal-footer">
-        <button id="btn-save-cfg" class="btn-primary">Сохранить</button>
-      </div>
-    </div>
-  </div>
+ <!-- AI Settings Modal -->
+ <div id="settings-modal" class="modal hidden">
+ <div class="modal-box">
+ <div class="modal-header">
+ <h3>Настройки ИИ-режима</h3>
+ <button id="btn-close-modal" class="btn-close">×</button>
+ </div>
+ <p class="modal-desc">
+ Все 15 предметов работают <b>офлайн</b>. Для сочинений, сложных задач и фото можно подключить ключ Gemini, DeepSeek или OpenAI (хранится локально в браузере).
+ </p>
+ <label class="field-label">Провайдер ИИ</label>
+ <select id="cfg-provider" class="field-input">
+ <option value="gemini">Google Gemini (gemini-2.5-flash · текст + фото)</option>
+ <option value="deepseek">DeepSeek (deepseek-chat / deepseek-reasoner)</option>
+ <option value="openai">OpenAI (gpt-4o-mini · текст + фото)</option>
+ </select>
+ <label class="field-label">API-ключ</label>
+ <input id="cfg-key" type="password" class="field-input" placeholder="Вставьте API-ключ..." />
+ <div id="cfg-key-status" class="field-hint"></div>
+ <label class="field-label">Модель (необязательно)</label>
+ <input id="cfg-model" type="text" class="field-input" placeholder="По умолчанию: gemini-2.5-flash / deepseek-chat / gpt-4o-mini" />
+ <div class="modal-footer">
+ <button id="btn-save-cfg" class="btn-primary">Сохранить</button>
+ </div>
+ </div>
+ </div>
 
 <script id="custom-gdz-slot">/*__CUSTOM_GDZ_BUNDLE__*/</script>
 <script>
@@ -4570,15 +4112,15 @@ function openTextbookDetail(bookIndex) {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <div style="font-weight:700;font-size:14px;">⚡ Своё ГДЗ — решить и добавить любой свой номер:</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn-ghost" style="font-size:12px;" onclick="exportClassGdz()" title="Скачать файл с вашими решениями, чтобы скинуть одноклассникам">📤 Поделиться с классом</button>
-          <button class="btn-ghost" style="font-size:12px;" onclick="importClassGdz(${bookIndex})" title="Загрузить файл ГДЗ от одноклассника">📥 Загрузить от класса</button>
+          <button class="btn-ghost" style="font-size:12px;" onclick="exportClassGdz()" title="Скачать файл с вашими решениями, чтобы скинуть одноклассникам">Поделиться с классом</button>
+          <button class="btn-ghost" style="font-size:12px;" onclick="importClassGdz(${bookIndex})" title="Загрузить файл ГДЗ от одноклассника">Загрузить от класса</button>
           <button class="btn-ghost" style="font-size:12px;" onclick="renderBooksCatalog()">← Все учебники</button>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;">
         <input id="my-gdz-num" class="field-input" style="max-width:130px;" type="text" placeholder="№ (напр. 245)" />
         <input id="my-gdz-task" class="field-input" style="flex:1;min-width:220px;" type="text" placeholder="Условие/пример/слово (напр.: 3/4 + 5/6, 2x+5=17, берёзка)" />
-        <button class="btn-primary" style="min-height:40px;padding:0 18px;font-size:13.5px;" onclick="solveAndAddToMyGdz(${bookIndex})">⚡ Решить в ГДЗ</button>
+        <button class="btn-primary" style="min-height:40px;padding:0 18px;font-size:13.5px;" onclick="solveAndAddToMyGdz(${bookIndex})">Решить в ГДЗ</button>
       </div>
       <div id="my-gdz-msg" style="font-size:12.5px;color:var(--muted);margin-top:6px;">
         Введи номер + пример/слово — решение появится сразу и сохранится со значком ★ в твою базу ГДЗ!
@@ -4634,7 +4176,7 @@ window.showBookExercise = function(bookIndex, exIdx) {
     solHtml = res.html || "";
     solPlain = res.plain || "";
   }
-  const delBtn = ex.isCustom ? `<button class="btn-ghost" style="font-size:11.5px;padding:3px 9px;" onclick="removeFromMyGdz(${bookIndex}, '${escHtml(ex.num).replace(/'/g,"\\'")}')">🗑 Удалить из ГДЗ</button>` : "";
+  const delBtn = ex.isCustom ? `<button class="btn-ghost" style="font-size:11.5px;padding:3px 9px;" onclick="removeFromMyGdz(${bookIndex}, '${escHtml(ex.num).replace(/'/g,"\\'")}')">Удалить Удалить из ГДЗ</button>` : "";
   const solBox = document.getElementById("book-ex-solution");
   if (!solBox) return;
   solBox.innerHTML = `
@@ -4676,7 +4218,7 @@ window.solveAndAddToMyGdz = function(bookIndex) {
   }
 
   if (!taskRaw) {
-    if (msgEl) msgEl.innerHTML = `<span style="color:#fca5a5;">Введите условие/пример/слово в поле «Условие» и нажмите «⚡ Решить в ГДЗ».</span>`;
+    if (msgEl) msgEl.innerHTML = `<span style="color:#fca5a5;">Введите условие/пример/слово в поле «Условие» и нажмите «Решить в ГДЗ».</span>`;
     return;
   }
 
@@ -4708,7 +4250,7 @@ function renderTextbookBadgeHtml(text) {
   const alt = hits[1] ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">Также подходит: <b style="text-decoration:underline;cursor:pointer;" onclick="openTextbookDetail(${altIdx})">${hits[1].book.title}</b> (${hits[1].book.authors})</div>` : "";
   return `
     <div class="word-card book-clickable" style="border-left:4px solid #38bdf8;margin-bottom:12px;" onclick="openTextbookDetail(${topIdx})">
-      <div style="font-size:12px;color:#38bdf8;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">📚 Определён вероятный учебник (~${conf}%) · Нажмите, чтобы открыть номера →</div>
+      <div style="font-size:12px;color:#38bdf8;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;"> Определён вероятный учебник (~${conf}%) · Нажмите, чтобы открыть номера →</div>
       <div style="font-size:16px;font-weight:700;margin-top:3px;">${top.book.subject} (${top.book.grades[0]}–${top.book.grades[top.book.grades.length-1]} кл.) — ${top.book.title}</div>
       <div style="font-size:13px;color:var(--muted);">Авторы: <b>${top.book.authors}</b> · Изд-во: ${top.book.pub}</div>
       ${top.matched.length ? `<div style="font-size:12px;color:#93c5fd;margin-top:4px;">Ключевые признаки: ${top.matched.join(", ")}</div>` : ""}
@@ -4837,7 +4379,7 @@ function autoSolveRecognizedText(rawText, subjectHint, note) {
 
   const editorHtml = `
     <div class="steps-box" style="margin-bottom:14px;">
-      <div style="font-weight:700;margin-bottom:6px;">📝 Распознанный текст с фото (можно подправить, если почерк распознался неточно):</div>
+      <div style="font-weight:700;margin-bottom:6px;">Распознанный текст с фото (можно подправить, если почерк распознался неточно):</div>
       <textarea id="ocr-edit-box" class="field-input" rows="3" style="font-family:Consolas,monospace;">${escHtml(cleanText)}</textarea>
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
         <button id="btn-resolve-ocr" class="btn-ghost" onclick="reSolveOcrText()">🔄 Перерешать исправленный текст</button>
@@ -5017,7 +4559,7 @@ function openBooksView() {
   document.documentElement.style.setProperty("--accent", "#f59e0b");
   document.documentElement.style.setProperty("--accent-2", "#ec4899");
   document.documentElement.style.setProperty("--accent-glow", "rgba(245, 158, 11, 0.35)");
-  $("active-icon").textContent = "📚";
+  $("active-icon").textContent = "";
   $("active-subject-name").textContent = "База учебников РФ (ФПУ 1–11 кл.)";
   $("active-filter-desc").textContent = "Вставьте текст упражнения — определим учебник, класс и авторов";
   renderSubjects($("subject-search").value);
@@ -5095,7 +4637,7 @@ $("btn-detect-book").onclick = () => {
         ${h.matched.length ? `<div style="font-size:12px;color:#93c5fd;margin-top:5px;">Совпавшие признаки: ${h.matched.join(", ")}</div>` : ""}
       </div>`;
     }).join("");
-    outHtml += `<div style="font-size:12.5px;color:var(--muted);font-weight:700;text-transform:uppercase;margin-bottom:8px;">📚 Подходящие учебники (нажмите, чтобы открыть номера):</div>` + cards;
+    outHtml += `<div style="font-size:12.5px;color:var(--muted);font-weight:700;text-transform:uppercase;margin-bottom:8px;"> Подходящие учебники (нажмите, чтобы открыть номера):</div>` + cards;
     plainOut.push(hits.map(h => `${h.book.subject} — ${h.book.authors}`).join("\n"));
   }
 
@@ -5154,7 +4696,7 @@ $("mode-ai").onclick = () => { activeMode="ai"; $("mode-ai").classList.add("acti
 $("btn-solve").onclick = () => runSolve();
 $("btn-ask-ai").onclick = () => runSolve("ai");
 $("query-input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); runSolve(); } });
-$("btn-copy").onclick = async () => { if (!lastPlain) return; try { await navigator.clipboard.writeText(lastPlain); $("btn-copy").textContent = "✓ Скопировано"; setTimeout(() => $("btn-copy").textContent = "📋 Копировать", 1400); } catch {} };
+$("btn-copy").onclick = async () => { if (!lastPlain) return; try { await navigator.clipboard.writeText(lastPlain); $("btn-copy").textContent = "✓ Скопировано"; setTimeout(() => $("btn-copy").textContent = "Копировать", 1400); } catch {} };
 
 // Wallpaper Studio Modal
 let wpState = getWpState();
@@ -5434,7 +4976,7 @@ $("btn-copy-my-hwid").onclick = async () => {
   try {
     await navigator.clipboard.writeText(MY_DEVICE_HWID);
     $("btn-copy-my-hwid").textContent = "✓ Скопировано";
-    setTimeout(() => ($("btn-copy-my-hwid").textContent = "📋 Копировать"), 1400);
+    setTimeout(() => ($("btn-copy-my-hwid").textContent = "Копировать"), 1400);
   } catch {}
 };
 
@@ -5463,7 +5005,7 @@ function applySessionUI() {
   $("user-pill").classList.remove("hidden");
   const isAdm = isAdminUser(currentUser);
   const uidPart = currentUser.uid ? `UID #${currentUser.uid} · ` : "";
-  $("user-pill-name").textContent = (isAdm ? "👑 " : "👤 ") + uidPart + currentUser.login + (currentUser.grade && !isAdm ? ` (${currentUser.grade} кл.)` : "");
+  $("user-pill-name").textContent = (isAdm ? " " : "👤 ") + uidPart + currentUser.login + (currentUser.grade && !isAdm ? ` (${currentUser.grade} кл.)` : "");
   $("user-pill-role").classList.toggle("hidden", !isAdm);
   $("btn-admin-panel").classList.toggle("hidden", !isAdm);
 }
@@ -5717,7 +5259,7 @@ $("btn-gen-hwid-key").onclick = async () => {
 };
 $("btn-copy-gen-key").onclick = async () => {
   const k = $("adm-generated-key").textContent;
-  try { await navigator.clipboard.writeText(k); $("btn-copy-gen-key").textContent = "✓ Скопировано"; setTimeout(() => ($("btn-copy-gen-key").textContent = "📋 Копировать"), 1400); } catch {}
+  try { await navigator.clipboard.writeText(k); $("btn-copy-gen-key").textContent = "✓ Скопировано"; setTimeout(() => ($("btn-copy-gen-key").textContent = "Копировать"), 1400); } catch {}
 };
 
 function populateAdminBookSelect() {
@@ -5799,9 +5341,9 @@ async function renderAdminUsers() {
       const isAdm = u.role === "admin";
       const actions = isAdm
         ? "Защищён"
-        : `<button class="btn-ghost" style="padding:2px 7px;font-size:11px;" onclick="toggleBanUser(${u.uid})">${u.banned ? "Разбан" : "Бан"}</button> <button class="btn-ghost" style="padding:2px 7px;font-size:11px;" title="Сбросить привязку к устройству" onclick="resetUserHwid(${u.uid})">🔄 HWID</button> <button class="btn-ghost" style="padding:2px 7px;font-size:11px;color:#fca5a5;" onclick="deleteUser(${u.uid})">🗑</button>`;
+        : `<button class="btn-ghost" style="padding:2px 7px;font-size:11px;" onclick="toggleBanUser(${u.uid})">${u.banned ? "Разбан" : "Бан"}</button> <button class="btn-ghost" style="padding:2px 7px;font-size:11px;" title="Сбросить привязку к устройству" onclick="resetUserHwid(${u.uid})">🔄 HWID</button> <button class="btn-ghost" style="padding:2px 7px;font-size:11px;color:#fca5a5;" onclick="deleteUser(${u.uid})">Удалить</button>`;
       return `<tr>
-        <td><b>UID #${u.uid}</b> · ${isAdm ? "👑 " : ""}${escHtml(u.login)}<br><span style="font-size:11px;color:var(--muted);">${escHtml(u.grade || "")} кл. · ${escHtml(u.last_seen || "")}</span></td>
+        <td><b>UID #${u.uid}</b> · ${isAdm ? " " : ""}${escHtml(u.login)}<br><span style="font-size:11px;color:var(--muted);">${escHtml(u.grade || "")} кл. · ${escHtml(u.last_seen || "")}</span></td>
         <td class="mono-cell" style="font-size:11.5px;">${u.hwid ? escHtml(u.hwid) : "<i>не привязан</i>"}</td>
         <td>${isAdm ? '<span class="admin-tag">ADMIN</span>' : (u.banned ? '<span class="badge" style="background:rgba(239,68,68,0.22);color:#fca5a5;">Бан</span>' : '<span class="badge badge-ok">Активен</span>')}</td>
         <td>${actions}</td>
@@ -5813,10 +5355,10 @@ async function renderAdminUsers() {
 
   const users = getUsersDb();
   let rows = Object.keys(ADMIN_ACCOUNTS).map(a =>
-    `<tr><td><b>👑 ${a}</b></td><td>Админ</td><td><span class="admin-tag">ADMIN</span></td><td>Защищён</td></tr>`
+    `<tr><td><b> ${a}</b></td><td>Админ</td><td><span class="admin-tag">ADMIN</span></td><td>Защищён</td></tr>`
   ).join("");
   rows += users.map((u, i) =>
-    `<tr><td><b>${escHtml(u.login)}</b></td><td>${escHtml(u.grade || "—")} кл. (${u.createdAt || ""})</td><td>${u.banned ? '<span class="badge" style="background:rgba(239,68,68,0.22);color:#fca5a5;">Бан</span>' : '<span class="badge badge-ok">Активен</span>'}</td><td><button class="btn-ghost" style="padding:3px 8px;font-size:11.5px;" onclick="toggleBanUser(${i})">${u.banned ? "Разбан" : "Бан"}</button> <button class="btn-ghost" style="padding:3px 8px;font-size:11.5px;color:#fca5a5;" onclick="deleteUser(${i})">🗑</button></td></tr>`
+    `<tr><td><b>${escHtml(u.login)}</b></td><td>${escHtml(u.grade || "—")} кл. (${u.createdAt || ""})</td><td>${u.banned ? '<span class="badge" style="background:rgba(239,68,68,0.22);color:#fca5a5;">Бан</span>' : '<span class="badge badge-ok">Активен</span>'}</td><td><button class="btn-ghost" style="padding:3px 8px;font-size:11.5px;" onclick="toggleBanUser(${i})">${u.banned ? "Разбан" : "Бан"}</button> <button class="btn-ghost" style="padding:3px 8px;font-size:11.5px;color:#fca5a5;" onclick="deleteUser(${i})">Удалить</button></td></tr>`
   ).join("");
   $("adm-users-table").innerHTML = `<table class="data-table"><thead><tr><th>Логин</th><th>Класс</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -6081,8 +5623,8 @@ $("btn-adm-save-brand").onclick = async () => {
   if (!isAdminUser(currentUser)) return;
   const payload = {
     brandTitle: $("adm-br-title").value.trim() || "Решатель ДЗ",
-    brandLogo: $("adm-br-logo").value.trim() || "🎓",
-    brandSub: $("adm-br-sub").value.trim() || "15 предметов · Серверная база ГДЗ",
+    brandLogo: $("adm-br-logo").value.trim() || "ДЗ",
+    brandSub: $("adm-br-sub").value.trim() || "Предметы, учебники и решения",
     banner: $("adm-br-banner").value.trim()
   };
   if (SERVER_ONLINE) {
@@ -6143,9 +5685,9 @@ window.buildSchoolHtmlOneClick = function() {
   const ad = getAdminLocalData();
   // Merge existing bundled books with newly added admin books
   const merged = {
-    brandTitle: ad.brandTitle || (window.CUSTOM_GDZ_BUNDLE?.brandTitle) || "Решатель ДЗ PRO",
-    brandSub: ad.brandSub || (window.CUSTOM_GDZ_BUNDLE?.brandSub) || "15 предметов · Наша база ГДЗ",
-    brandLogo: ad.brandLogo || (window.CUSTOM_GDZ_BUNDLE?.brandLogo) || "🎓",
+    brandTitle: ad.brandTitle || (window.CUSTOM_GDZ_BUNDLE?.brandTitle) || "Решатель ДЗ",
+    brandSub: ad.brandSub || (window.CUSTOM_GDZ_BUNDLE?.brandSub) || "Предметы, учебники и решения",
+    brandLogo: ad.brandLogo || (window.CUSTOM_GDZ_BUNDLE?.brandLogo) || "ДЗ",
     banner: ad.banner !== undefined ? ad.banner : (window.CUSTOM_GDZ_BUNDLE?.banner || ""),
     requireHwid: isHwidRequired(),
     books: ad.books || []
