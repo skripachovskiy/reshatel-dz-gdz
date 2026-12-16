@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru" data-type="software" data-radius="soft" data-buttons="solid" data-motion="live"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08080a"><meta name="page-type" content="software"><meta name="site-kind" content="software"><link rel="icon" href="/plane.svg"><link rel="preload" href="/fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin><meta name="description" content="Загрузи фото или введи задание и получи решение по шагам на русском языке."><meta property="og:title" content="Решатель ДЗ"><meta property="og:image" content="https://reshatel-dz-gdz.onrender.com/flight.webp"><meta property="og:description" content="15 школьных предметов. Выбери тему, загрузи фото или введи условие и получи разбор по шагам."><meta name="twitter:card" content="summary_large_image"><title>Решатель ДЗ</title><link rel="stylesheet" href="/assets/motion/motion.css"><link rel="stylesheet" href="/portal.css"></head>
+<body>
+<header class="nav"><div class="wrap bar"><a class="skip skip-link" href="#main">К содержанию</a>
+<button class="brand" data-page="solve"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 42"><path fill="#4074ff" d="M0 17 44 1 32 40 18 28 11 35 12 23Z"/><path fill="#dbeaff" d="M12 23 44 1 18 28 11 35Z"/><path fill="#1841d8" d="m18 28 5 4-12 3Z"/></svg>Решатель ДЗ</button>
+<nav id="nav" hidden><button data-page="solve">Решатель</button><button data-page="subjects">Предметы</button><button data-page="feed">История</button><button data-page="books">Учебники</button><button data-page="support">Поддержка</button><button data-page="admin" id="admin" hidden>Админка</button></nav>
+<button id="profile" data-page="profile" hidden></button><span id="status">Подключение…</span><button id="welcome" aria-haspopup="dialog"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14m0 3h.01"/></svg>Как это работает</button>
+</div></header>
+<main id="main" tabindex="-1">
+<section id="gate" class="hero" data-enter><div class="wrap"><div class="entrance hero-text">
+<div class="cover"><div data-moment="liquid-type"><h1 data-enter-whole class="mo-lt__type">Решай ДЗ <br><em>по фото.</em></h1></div><p>15 предметов с разбором по шагам.<br>Загрузи снимок или введи условие.</p><img src="/flight.webp" srcset="/flight-384.webp 384w, /flight-768.webp 768w, /flight-1120.webp 1120w, /flight.webp 1536w" sizes="(max-width:740px) min(48vw,260px), (max-width:1240px) 43vw, 570px" data-enter-media fetchpriority="high" width="1536" height="1024" alt=""></div>
+<div class="card" id="auth"><div id="auth-title" aria-live="polite">Вход в аккаунт</div>
+<div class="tabs" id="auth-tabs"><button type="button" class="on" id="login" aria-pressed="true">Вход</button><button type="button" id="register" aria-pressed="false">Регистрация</button></div>
+<form aria-labelledby="auth-title" id="signup" method="post">
+<label>Логин<span class="field"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg><input required name="login" autocomplete="username" minlength="3" maxlength="24" placeholder="Введи логин"></span></label>
+<div id="password-box"><label for="pw">Пароль</label><div class="field"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg><input required id="pw" name="password" autocomplete="current-password" minlength="8" maxlength="256" type="password" placeholder="Введи пароль"><button type="button" aria-label="Показать пароль" id="reveal"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button></div></div>
+<div id="extra" hidden><label>Класс<select id="grade" name="grade"></select></label><label id="key-wrap" hidden>Ключ доступа<input name="licenseKey" autocomplete="off"></label></div>
+<div id="boot-fallback" class="fine">Если форма не отвечает, проверь, что JavaScript включён, и <a href="/">обнови страницу</a>.</div>
+<p id="storage-warning" hidden class="fine">Браузер не сохраняет данные сайта. Для постоянного входа разреши хранение данных и cookie.</p>
+<span role="status" id="progress"></span><p id="auth-error" role="alert"></p>
+<button type="button" class="soft" id="retry" hidden>Повторить подключение</button>
+<button class="primary" id="enter" disabled>Войти</button></form>
+<p class="fine" id="device"></p>
+<div class="or">или</div><a id="signin" target="_top" href="https://reshai-dz-online.splendidcone2.chatgpt.site/"><img src="/openai.svg" width="21" height="21" alt="">Открыть версию ChatGPT</a><p class="fine">У версии ChatGPT отдельный аккаунт и история.</p>
+</div>
+</div></div></section><section id="portal" class="wrap" hidden><p id="banner" hidden></p>
+<div id="solve">
+<div class="workspace"><img src="/flight.webp" srcset="/flight-384.webp 384w, /flight-768.webp 768w, /flight-1120.webp 1120w, /flight.webp 1536w" sizes="(max-width:740px) min(48vw,260px), (max-width:1240px) 43vw, 570px" width="1536" height="1024" alt=""><div><h1>Решай ДЗ <br><em id="heading">по фото.</em></h1>
+<p>Получи ответ и разбор по шагам.</p></div></div>
+<div class="card composer"><div id="chosen" hidden></div>
+<div class="tabs" id="modes"><button class="on" data-mode="photo"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m6 20 9-9 7 7"/></svg>По фото</button><button data-mode="text"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><path d="M4 7V4h16v3m-8-3v16m-4 0h8"/></svg>Текст</button><button data-mode="offline"><svg class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h1m6 0h1m-8 5h1m6 0h1"/></svg>Инструменты</button></div>
+<div id="photo"><input id="file" type="file" accept="image/png,image/webp,image/jpeg" hidden>
+<button id="drop"><svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3M6 9l6-6 6 6"/></svg><span><b>Перетащи фото или вставь скриншот</b><span>PNG, JPG, WebP до 20 МБ &nbsp; · &nbsp; Ctrl + V</span></span><strong>Выбрать файл</strong></button>
+<div id="preview" hidden><img id="shot" alt="Снимок задания"><button id="clear">Убрать снимок ×</button></div></div>
+<div id="tools" hidden><select id="subject" aria-label="Предмет"></select><select id="filter" aria-label="Тип задания"></select></div>
+<div class="line"><textarea id="query" rows="2" maxlength="6000" placeholder="Уточнение до загрузки, например «Только № 3»" aria-label="Задание или уточнение"></textarea><button class="primary" id="send" hidden>Решить</button></div>
+<div id="samples" hidden></div><p id="notice" class="fine"></p></div>
+<article class="card" id="result" hidden aria-live="polite"></article>
+</div>
+<section id="page" hidden></section>
+</section></main>
+
+<div id="toast" role="status" hidden></div><dialog class="card" id="guide" aria-labelledby="guide-title"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2 id="guide-title">Как это работает</h2><p>Войди или зарегистрируйся. В режиме «По фото» выбери снимок или вставь его через Ctrl + V. Решение начнётся сразу.</p><p>Можно и без фото. Открой «Текст», введи задание и нажми «Решить».</p><details open><summary>Пример решения</summary><p>4x + 5 = 33</p>Вычтем 5 из обеих частей. Получим 4x = 28. Разделим обе части на 4.<p><b>Ответ — x = 7</b></p></details><p>Свои решения ты найдёшь в истории.</p></dialog><script src="/portal.js"></script><script type="module" src="/assets/motion/motion.js"></script><script type="module" src="/assets/moments/moments.js"></script></body></html>

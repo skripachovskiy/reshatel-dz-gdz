@@ -9,6 +9,8 @@
 from __future__ import annotations
 from contextlib import contextmanager
 import datetime
+import shared_ai
+from http.cookies import SimpleCookie, CookieError
 import hashlib
 import json
 import os
@@ -24,25 +26,29 @@ from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent
 HTML_FILE = BASE_DIR / "Решатель_ДЗ.html"
-DB_PATH = BASE_DIR / "database.db"
+DB_PATH = Path(os.environ.get("SOLVER_DB", BASE_DIR / "database.db"))
 
 AUTH_SALT = "gdz_pro_salt_2026_"
 DB_LOCK = threading.Lock()
-
-# Built-in admins (salted SHA-256 hashes — passwords are NOT stored in plain text)
-ADMIN_SEED = [
-    ("skripachovskiy", "e8b0daf039e932d3e12aede0209e3d5e042a209490fc19556caf1ad2b6724830"),
-    ("kinder", "bf2fef5b9093f5e6d1fe1c6140e31a3f59459bcedc697cfcc223fb9a73d1d890"),
-    ("rolton", "59f19f5c28f2e98468cfe51e421507fdff6ce68beeaeab292ddea001f4da5310"),
-]
-
 
 def _now_str() -> str:
     return datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
 
 
-def _hash_pw(login: str, password: str) -> str:
-    return hashlib.sha256((AUTH_SALT + login.lower() + ":" + password).encode("utf-8")).hexdigest()
+def _hash_pw(login, password, salt=None):
+    salt=salt or secrets.token_hex(16)
+    digest=hashlib.pbkdf2_hmac("sha256",password.encode(),bytes.fromhex(salt),600000)
+    return "pbkdf2$"+salt+"$"+digest.hex()
+
+
+def matches(user, password):
+    if not user:
+        return False
+    saved=user["password_hash"]
+    if saved.startswith("pbkdf2$"):
+        return secrets.compare_digest(_hash_pw(user["login"],password,saved.split("$")[1]), saved)
+    old=hashlib.sha256((AUTH_SALT+user["login"].lower()+":"+password).encode()).hexdigest()
+    return secrets.compare_digest(old,saved)
 
 
 @contextmanager
@@ -124,6 +130,19 @@ def init_db() -> None:
             """
         )
 
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS feed (
+            id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, digest TEXT NOT NULL,
+            kind TEXT NOT NULL, title TEXT NOT NULL, task TEXT NOT NULL,
+            answer TEXT NOT NULL, created TEXT NOT NULL, UNIQUE(uid,digest));
+        CREATE INDEX IF NOT EXISTS by_owner ON feed(uid,id DESC);
+        CREATE TABLE IF NOT EXISTS feedback (
+            id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, message TEXT NOT NULL,
+            reply TEXT DEFAULT '', created TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS devices (
+            uid INTEGER NOT NULL, device TEXT NOT NULL, seen TEXT NOT NULL,
+            PRIMARY KEY(uid, device));
+        """)
         # Seed default settings
         defaults = {
             "brandTitle": "Решатель ДЗ PRO",
@@ -135,21 +154,16 @@ def init_db() -> None:
         for k, v in defaults.items():
             c.execute("INSERT OR IGNORE INTO settings(k, v) VALUES (?, ?)", (k, v))
 
-        # Seed admin accounts (skripachovskiy = UID 1, kinder = UID 2, rolton = UID 3)
-        now = _now_str()
-        for login, pw_hash in ADMIN_SEED:
-            c.execute(
-                """
-                INSERT OR IGNORE INTO users(login, password_hash, role, grade, hwid, banned, created_at, last_seen)
-                VALUES (?, ?, 'admin', 'ADMIN', '', 0, ?, ?)
-                """,
-                (login, pw_hash, now, now),
-            )
-            # If the login already existed as a regular user, promote it to admin
-            c.execute(
-                "UPDATE users SET role = 'admin', banned = 0 WHERE login = ? AND (role != 'admin' OR banned != 0)",
-                (login,),
-            )
+        if not c.execute("SELECT 1 FROM users WHERE role='admin'").fetchone():
+            name=os.environ.get("SOLVER_ADMIN","admin").lower()
+            pw=os.environ.get("SOLVER_ADMIN_PASSWORD","")
+            if not pw:
+                c.commit()
+                return
+            if len(pw)<12:
+                raise RuntimeError("SOLVER_ADMIN_PASSWORD must be at least 12 characters.")
+            c.execute("INSERT INTO users(login,password_hash,role,created_at,last_seen) VALUES(?,?,'admin',?,?)",
+                      (name,_hash_pw(name,pw),_now_str(),_now_str()))
         c.commit()
 
 
@@ -253,17 +267,23 @@ def _gen_key_code() -> str:
 
 class GDZServerHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
+        if not __import__("sys").stdout: return
         print(f"[{_now_str()}] {self.address_string()} {fmt % args}")
 
     def _send_json(self, data: Any, status: int = 200) -> None:
+        token = data.pop("token", None)
+        if "user" in data and isinstance(data["user"],dict):
+            data["user"].update(via="password",hasPassword=True)
         raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
+        logout = self.path == "/api/auth/logout"
+        if token or logout:
+            secure = "; Secure" if os.getenv("RENDER") or self.headers.get("X-Forwarded-Proto")=="https" else ""
+            lifetime = 0 if logout else 30*86400
+            self.send_header("Set-Cookie",f"solver_session={token or ''}; Max-Age={lifetime}; Path=/; HttpOnly; SameSite=Lax{secure}")
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
         self.wfile.write(raw)
 
@@ -280,28 +300,32 @@ class GDZServerHandler(BaseHTTPRequestHandler):
         auth = self.headers.get("Authorization", "")
         if auth.startswith("Bearer "):
             return auth[7:].strip()
-        return ""
+        try:
+            jar=SimpleCookie(self.headers.get("Cookie",""))
+            return jar["solver_session"].value if "solver_session" in jar else ""
+        except CookieError:
+            return ""
 
     def do_OPTIONS(self) -> None:
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
 
-        # Serve main frontend HTML
-        if path in ("/", "/index.html", "/gdz"):
-            if not HTML_FILE.exists():
-                self.send_error(404, "Решатель_ДЗ.html not found")
-                return
-            content = HTML_FILE.read_bytes()
+        types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",
+               ".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",
+               ".woff2":"font/woff2",".webp":"image/webp"}
+        root=(BASE_DIR/"portal").resolve()
+        file=(root/("index.html" if path in ("/","/gdz") else path.lstrip("/"))).resolve()
+        if file.is_relative_to(root) and file.suffix in types and file.is_file():
+            content=file.read_bytes()
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(content)))
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Type",types[file.suffix])
+            self.send_header("Content-Length",str(len(content)))
+            self.send_header("Cache-Control","public, max-age=86400" if file.suffix in (".webp",".woff2",".svg") else "no-store")
+            self.send_header("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+            self.send_header("X-Content-Type-Options","nosniff")
             self.end_headers()
             self.wfile.write(content)
             return
@@ -309,7 +333,7 @@ class GDZServerHandler(BaseHTTPRequestHandler):
         with DB_LOCK, _conn() as c:
             if path == "/api/public/config":
                 st = get_settings(c)
-                self._send_json({"ok": True, "serverMode": True, **st})
+                self._send_json({"ok": True, "serverMode": True, "signedIn": bool(get_user_by_token(c,self._get_token())), **st})
                 return
 
             token = self._get_token()
@@ -333,6 +357,15 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                 })
                 return
 
+            if path in ("/api/feed","/api/feedback","/api/tools"):
+                if not user:
+                    return self._send_json({"error":"Войдите в аккаунт."},401)
+                if path == "/api/tools":
+                    return self._send_json({"subjects":shared_ai.CATALOG,"lessons":shared_ai.LESSONS})
+                table="feed" if path=="/api/feed" else "feedback"
+                rows=c.execute(f"SELECT * FROM {table} WHERE uid=? ORDER BY id DESC",(user["uid"],))
+                return self._send_json({"items":[dict(r) for r in rows]})
+
             if path == "/api/data":
                 if not user:
                     self._send_json({"ok": False, "error": "Требуется вход"}, 401)
@@ -346,9 +379,12 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                     self._send_json({"ok": False, "error": "Доступ только для администраторов"}, 403)
                     return
 
+                if path == "/api/admin/feedback":
+                    rows=c.execute("SELECT f.*,u.login FROM feedback f JOIN users u ON u.uid=f.uid ORDER BY f.id DESC")
+                    return self._send_json({"items":[dict(r) for r in rows]})
                 if path == "/api/admin/users":
                     rows = c.execute(
-                        "SELECT uid, login, role, grade, hwid, banned, created_at, last_seen FROM users ORDER BY uid ASC"
+                        "SELECT uid, login, role, grade, hwid, banned, created_at, last_seen, (SELECT count(*) FROM feed WHERE feed.uid=users.uid) AS solves, (SELECT group_concat(device) FROM devices WHERE devices.uid=users.uid) AS devices FROM users ORDER BY uid ASC"
                     ).fetchall()
                     self._send_json({"ok": True, "users": [dict(r) for r in rows]})
                     return
@@ -362,7 +398,45 @@ class GDZServerHandler(BaseHTTPRequestHandler):
 
         self._send_json({"ok": False, "error": "Not found"}, 404)
 
+    def solve_task(self,body):
+        token=self._get_token()
+        with DB_LOCK, _conn() as c:
+            user=get_user_by_token(c,token)
+            if not user:
+                return self._send_json({"error":"Сеанс завершён."},401)
+            uid=user["uid"]
+            try:
+                digest,kind,note,image,subject,tool=shared_ai.task(body)
+            except ValueError as exc:
+                return self._send_json({"error":str(exc)},400)
+            row=c.execute("SELECT * FROM feed WHERE uid=? AND digest=?",(uid,digest)).fetchone()
+            if row:
+                return self._send_json({"item":dict(row),"cached":True})
+        # The network call must not block moderation or other database work.
+        try:
+            title,answer=shared_ai.generate(kind,note,image,subject,tool)
+        except (RuntimeError,ValueError) as exc:
+            return self._send_json({"error":str(exc)},422)
+        except Exception:
+            return self._send_json({"error":"Не удалось обработать задание."},422)
+        with DB_LOCK, _conn() as c:
+            if not get_user_by_token(c,token):
+                return self._send_json({"error":"Сеанс завершён."},401)
+            c.execute("INSERT OR IGNORE INTO feed(uid,digest,kind,title,task,answer,created) VALUES(?,?,?,?,?,?,?)",
+                      (uid,digest,kind,title,note,answer,_now_str()))
+            c.commit()
+            row=c.execute("SELECT * FROM feed WHERE uid=? AND digest=?",(uid,digest)).fetchone()
+            return self._send_json({"item":dict(row)})
+
     def do_POST(self) -> None:
+        if self.headers.get_content_type()!="application/json":
+            return self._send_json({"error":"Требуется JSON."},415)
+        try:
+            self.handle_action()
+        except (ValueError,TypeError,OverflowError,KeyError):
+            self._send_json({"error":"Некорректные данные."},400)
+
+    def handle_action(self):
         path = urlparse(self.path).path
         try:
             body = self._read_json()
@@ -370,7 +444,30 @@ class GDZServerHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": False, "error": f"Некорректный JSON: {e}"}, 400)
             return
 
+        if not isinstance(body,dict):
+            raise ValueError()
+        if path == "/api/solve":
+            return self.solve_task(body)
         with DB_LOCK, _conn() as c:
+            if path in ("/api/feed/delete","/api/feedback","/api/password"):
+                user=get_user_by_token(c,self._get_token())
+                if not user:
+                    return self._send_json({"error":"Сеанс завершён."},401)
+                if path=="/api/feed/delete":
+                    c.execute("DELETE FROM feed WHERE uid=? AND id=?",(user["uid"],int(body["id"])))
+                elif path=="/api/password":
+                    new=str(body.get("new",""))
+                    if len(new)<12 or not matches(user,str(body.get("old",""))):
+                        return self._send_json({"error":"Проверьте текущий пароль. Новый должен содержать от 12 символов."},400)
+                    c.execute("UPDATE users SET password_hash=? WHERE uid=?",(_hash_pw(user["login"],new),user["uid"]))
+                    c.execute("DELETE FROM sessions WHERE uid=? AND token!=?",(user["uid"],self._get_token()))
+                else:
+                    msg=str(body.get("message","")).strip()
+                    if not 1<=len(msg)<=2000:
+                        raise ValueError()
+                    c.execute("INSERT INTO feedback(uid,message,created) VALUES(?,?,?)",(user["uid"],msg,_now_str()))
+                c.commit()
+                return self._send_json({"ok":True})
             # 1. LOGIN
             if path == "/api/auth/login":
                 login = str(body.get("login", "")).strip().lower()
@@ -382,7 +479,7 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                     return
 
                 u = c.execute("SELECT * FROM users WHERE login = ?", (login,)).fetchone()
-                if not u or u["password_hash"] != _hash_pw(login, password):
+                if not matches(u,password):
                     self._send_json({"ok": False, "error": "Неверный логин или пароль"}, 401)
                     return
                 if u["banned"]:
@@ -390,8 +487,11 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                     return
 
                 st = get_settings(c)
-                # Enforce HWID lock for regular users
-                if u["role"] != "admin":
+                if not u["password_hash"].startswith("pbkdf2$"):
+                    c.execute("UPDATE users SET password_hash=? WHERE uid=?",(_hash_pw(login,password),u["uid"]))
+                if u["role"] != "admin" and st["requireHwid"]:
+                    if not hwid:
+                        raise ValueError()
                     if u["hwid"] and hwid and u["hwid"] != hwid:
                         self._send_json({
                             "ok": False,
@@ -402,6 +502,8 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                         c.execute("UPDATE users SET hwid = ? WHERE uid = ?", (hwid, u["uid"]))
 
                 now = _now_str()
+                if hwid:
+                    c.execute("INSERT OR REPLACE INTO devices(uid,device,seen) VALUES(?,?,?)",(u["uid"] if path.endswith("/login") else uid,hwid[:80],now))
                 token = secrets.token_hex(32)
                 c.execute("INSERT INTO sessions(token, uid, hwid, created_at) VALUES (?, ?, ?, ?)", (token, u["uid"], hwid, now))
                 c.execute("UPDATE users SET last_seen = ? WHERE uid = ?", (now, u["uid"]))
@@ -428,13 +530,15 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                 hwid = str(body.get("hwid", "")).strip().upper()
                 key_code = str(body.get("licenseKey", "")).strip().upper()
 
-                if len(login) < 3 or len(login) > 24:
+                if login==os.getenv("SOLVER_ADMIN","admin").lower():
+                    return self._send_json({"error":"Этот логин зарезервирован."},400)
+                if not re.fullmatch(r"[a-zа-яё0-9_.-]{3,24}",login) or not grade.isdigit() or not 1<=int(grade)<=11:
                     self._send_json({"ok": False, "error": "Логин должен быть от 3 до 24 символов"}, 400)
                     return
-                if len(password) < 4:
-                    self._send_json({"ok": False, "error": "Пароль должен быть не короче 4 символов"}, 400)
+                if len(password) < 8:
+                    self._send_json({"ok": False, "error": "Пароль должен быть не короче 8 символов"}, 400)
                     return
-                if login in ("skripachovskiy", "kinder", "admin"):
+                if login == "admin":
                     self._send_json({"ok": False, "error": "Этот логин зарезервирован!"}, 400)
                     return
                 if c.execute("SELECT 1 FROM users WHERE login = ?", (login,)).fetchone():
@@ -444,6 +548,7 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                 st = get_settings(c)
                 key_row = None
                 if st["requireHwid"]:
+                    if not hwid: raise ValueError()
                     if not key_code:
                         self._send_json({"ok": False, "error": "Для регистрации нужен ключ доступа! Скопируй свой HWID и получи ключ у админа."}, 403)
                         return
@@ -472,6 +577,8 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                         "UPDATE hwid_keys SET used_by_uid = ?, used_by_login = ?, bound_hwid = ? WHERE id = ?",
                         (uid, login, key_row["bound_hwid"] or hwid, key_row["id"]),
                     )
+                if hwid:
+                    c.execute("INSERT OR REPLACE INTO devices(uid,device,seen) VALUES(?,?,?)",(u["uid"] if path.endswith("/login") else uid,hwid[:80],now))
                 token = secrets.token_hex(32)
                 c.execute("INSERT INTO sessions(token, uid, hwid, created_at) VALUES (?, ?, ?, ?)", (token, uid, hwid, now))
                 c.commit()
@@ -496,9 +603,15 @@ class GDZServerHandler(BaseHTTPRequestHandler):
             token = self._get_token()
             user = get_user_by_token(c, token)
             if not user or user["role"] != "admin":
-                self._send_json({"ok": False, "error": "Доступ только для администраторов (skripachovskiy / kinder)"}, 403)
+                self._send_json({"ok": False, "error": "Доступ только для администраторов"}, 403)
                 return
 
+            if path == "/api/admin/reply":
+                reply=str(body.get("reply","")).strip()
+                if not 1<=len(reply)<=2000: raise ValueError()
+                c.execute("UPDATE feedback SET reply=? WHERE id=?",(reply,int(body.get("id",0))))
+                c.commit()
+                return self._send_json({"ok":True})
             if path == "/api/admin/users/create":
                 login = str(body.get("login", "")).strip().lower()
                 password = str(body.get("password", ""))
@@ -508,10 +621,10 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                 if not re.fullmatch(r"[a-z0-9_.\-]{3,24}", login):
                     self._send_json({"ok": False, "error": "Логин: 3–24 символа, только латиница, цифры и _ . -"}, 400)
                     return
-                if len(password) < 4:
-                    self._send_json({"ok": False, "error": "Пароль должен быть не короче 4 символов"}, 400)
+                if len(password) < 8:
+                    self._send_json({"ok": False, "error": "Пароль должен быть не короче 8 символов"}, 400)
                     return
-                if login in ("skripachovskiy", "kinder", "admin"):
+                if login == "admin":
                     self._send_json({"ok": False, "error": "Этот логин зарезервирован!"}, 400)
                     return
                 if c.execute("SELECT 1 FROM users WHERE login = ?", (login,)).fetchone():
@@ -543,7 +656,7 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                 if not target or target["role"] == "admin":
                     self._send_json({"ok": False, "error": "Нельзя заблокировать администратора"}, 400)
                     return
-                new_ban = 0 if target["banned"] else 1
+                new_ban = int(bool(body["banned"])) if "banned" in body else 1-int(target["banned"])
                 c.execute("UPDATE users SET banned = ? WHERE uid = ?", (new_ban, uid))
                 if new_ban:
                     c.execute("DELETE FROM sessions WHERE uid = ?", (uid,))
@@ -565,6 +678,8 @@ class GDZServerHandler(BaseHTTPRequestHandler):
                     self._send_json({"ok": False, "error": "Нельзя удалить администратора"}, 400)
                     return
                 c.execute("DELETE FROM sessions WHERE uid = ?", (uid,))
+                for table in ("devices","feedback","feed"):
+                    c.execute(f"DELETE FROM {table} WHERE uid=?",(uid,))
                 c.execute("DELETE FROM users WHERE uid = ?", (uid,))
                 c.commit()
                 self._send_json({"ok": True})
@@ -670,14 +785,14 @@ def _get_local_ip() -> str:
 def main() -> None:
     init_db()
     port = int(os.environ.get("PORT", "8080"))
-    server = ThreadingHTTPServer(("0.0.0.0", port), GDZServerHandler)
+    server = ThreadingHTTPServer((os.environ.get("SOLVER_HOST","0.0.0.0" if os.environ.get("RENDER") or "PORT" in os.environ else "127.0.0.1"), port), GDZServerHandler)
     local_ip = _get_local_ip()
     print("=" * 60)
     print("  СЕРВЕР РЕШАТЕЛЯ ДЗ + SQLITE БАЗА ЗАПУЩЕН!")
     print(f"  База данных:       {DB_PATH}")
     print(f"  На этом ПК:        http://127.0.0.1:{port}")
-    print(f"  В Wi-Fi / локалке: http://{local_ip}:{port}")
-    print("  Админы в базе:     skripachovskiy (UID #1), kinder (UID #2)")
+    if os.environ.get("SOLVER_HOST")=="0.0.0.0": print(f"  В Wi-Fi: http://{local_ip}:{port}")
+
     print("  Нажмите Ctrl+C чтобы остановить сервер.")
     print("=" * 60)
     try:
