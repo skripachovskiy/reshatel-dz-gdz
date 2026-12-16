@@ -4,6 +4,48 @@ const gdz=(()=>{
   const source=b=>b[0].startsWith("uchebniki/")?"Решалка":"ГДЗ Топ";
   const url=b=>(source(b)==="Решалка"?"https://reshalka.com/":"https://gdz.top/")+b[0];
   const link=' target="_blank" rel="noopener noreferrer"';
+  function viewSolution(b,row,rows){
+    const dialog=document.createElement("dialog");
+    dialog.id="gViewer";
+    dialog.setAttribute("aria-labelledby","gHeading");
+    html(dialog,'<div class="gBar"><div><small>'+esc(b[2])+' · '+b[1]+' класс · '+source(b)+'</small><strong id="gHeading"></strong></div><button id="gClose" aria-label="Закрыть" autofocus>×</button></div>'+
+      '<div id="gCanvas"><span role="status">Загружаю решение…</span></div>'+
+      '<div class="gBar"><button id="gPrev">‹ Назад</button><button id="gRetry">Обновить</button><button id="gForward">Далее ›</button></div>');
+    $("gBook").append(dialog);
+    let at=rows.indexOf(row),revision=0;
+    async function render(){
+      const token=++revision,[n,slug,,kind]=rows[at];
+      $("gHeading").textContent=kind?"Страница "+n:"Решение № "+n;
+      $("gPrev").disabled=at===0;
+      $("gForward").disabled=at===rows.length-1;
+      const canvas=$("gCanvas");
+      html(canvas,'<span role="status">Загружаю решение…</span>');
+      let anchor="task-snapshot";
+      if(!b[0].startsWith("uchebniki/")){
+        const data=await request("gdz/anchor?book="+encodeURIComponent(b[0])+"&slug="+encodeURIComponent(slug)).catch(()=>null);
+        anchor=data?.anchor||"first_switcher";
+      }
+      if(!dialog.open||revision!==token)return;
+      const frame=document.createElement("iframe");
+      frame.title=$("gHeading").textContent+" · "+source(b);
+      frame.referrerPolicy="no-referrer";
+      frame.setAttribute("sandbox","allow-same-origin");
+      frame.src=url(b)+"/"+slug+"#"+anchor;
+      frame.onload=()=>frame.classList.add("ready");
+      canvas.append(frame);
+      setTimeout(()=>{
+        if(dialog.open&&revision===token&&!frame.classList.contains("ready"))
+          canvas.firstChild.textContent="Источник долго отвечает. Попробуй обновить решение.";
+      },12000);
+    }
+    $("gClose").onclick=()=>dialog.close();
+    $("gPrev").onclick=()=>{if(at>0){at--;render()}};
+    $("gForward").onclick=()=>{if(at+1<rows.length){at++;render()}};
+    $("gRetry").onclick=render;
+    dialog.onclose=()=>{dialog.remove();$("gNum")?.focus({preventScroll:true})};
+    dialog.showModal();
+    render();
+  }
   function local(groups){
     const out=[];
     for(const [p,ranges] of Object.entries(groups)){
@@ -25,7 +67,7 @@ const gdz=(()=>{
     if(version!==stamp)return;
     let grade=Number(initial.grade||me.grade)||0,limit=24;
     html(page,'<section id="gHome"><div class="bookHead"><h2>ГДЗ по номеру</h2><button class="soft" data-page="books">Все учебники</button></div>'+
-      '<p class="fine">Выбери класс и издание. Нажми на номер, чтобы открыть решение у источника в новой вкладке.</p>'+
+      '<p class="fine">Выбери класс и издание. Нажми на номер, чтобы увидеть решение здесь.</p>'+
       '<div id="gGrades" role="group" aria-label="Класс"></div><div class="gFilters"><select aria-label="Предмет" id="gSubject"></select>'+
       '<input type="search" id="gSearch" aria-label="Поиск учебника" placeholder="Автор, учебник или год издания"></div>'+
       '<p class="fine" id="gCount" role="status"></p><div class="library" id="gList"></div><button id="gMore" class="soft">Показать ещё</button></section><section id="gBook" hidden></section>');
@@ -72,10 +114,16 @@ const gdz=(()=>{
       const hits=exact.length||/^\d/.test(q)?exact:list.filter(x=>!q||norm(x[0]).startsWith(q)||norm(x[2]).includes(q)&&!(/^\d/.test(q)));
       html($("gTabs"),["Задания","Страницы"].map((s,k)=>items.some(x=>x[3]===k)?'<button data-kindnum="'+k+'" class="'+(k===kind?"on":"")+'">'+s+'</button>':"").join(""));
       $("gStatus").textContent=(pending?"Обновляю оглавление… ":partial?"Доступна часть указателя. ":"")+
-        (hits.length?"Найдено · "+hits.length+"  /  "+source(b)+" ↗":pending?"":items.length?"Совпадений нет. Проверь раздел или открой оглавление.":"Открой оглавление по ссылке выше и выбери номер на сайте источника.");
-      html($("gHits"),hits.slice(0,limit).map(([n,slug,note])=>'<a href="'+esc(url(b)+"/"+slug)+'"'+link+'><b>'+(kind?"Стр. ":"№ ")+esc(n)+' ↗</b>'+(note?'<small>'+esc(note)+'</small>':"")+'</a>').join(""));
+        (hits.length?"Найдено · "+hits.length+"  /  "+source(b):pending?"":items.length?"Совпадений нет. Проверь раздел или открой оглавление.":"Открой оглавление по ссылке выше и выбери номер на сайте источника.");
+      html($("gHits"),hits.slice(0,limit).map(([n,slug,note])=>'<button data-exercise="'+esc(slug)+'"><b>'+(kind?"Стр. ":"№ ")+esc(n)+'</b>'+(note?'<small>'+esc(note)+'</small>':"")+'</button>').join(""));
       $("gNext").hidden=hits.length<=limit;
     }
+    $("gHits").onclick=e=>{
+      const slug=e.target.closest("[data-exercise]")?.dataset.exercise;
+      const rows=items.filter(x=>x[3]===kind);
+      const row=rows.find(x=>x[1]===slug);
+      if(row&&!$("gViewer"))viewSolution(b,row,rows);
+    };
     input.value=num;
     input.oninput=()=>{limit=60;draw()};
     input.onkeydown=e=>{

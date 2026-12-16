@@ -61,3 +61,33 @@ export async function contents(path,origin){
   if(rows.length)await cache.put(key,result.clone()).catch(()=>{});
   return result;
 }
+
+// Resolve the fragment of the first solution, without storing or serving its contents.
+export async function solutionAnchor(url){
+  const book=url.searchParams.get("book"),slug=url.searchParams.get("slug");
+  if(!allowed.has(book)||book.startsWith("uchebniki/")||!slug||!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,79}$/.test(slug))
+    return Response.json({error:"Нет такого задания"},{status:404});
+  const key=new Request(url.origin+"/anchor-v1/"+book+"/"+slug);
+  const cached=await caches.default.match(key);
+  if(cached)return cached;
+  let anchor="",id="",label="";
+  const parser=new HTMLRewriter().on("details.solution",{
+    element(el){id=el.getAttribute("id")||""}
+  }).on("details.solution > summary",{
+    element(el){
+      label="";
+      el.onEndTag(()=>{
+        if(!anchor&&/^solution_\d+$/.test(id)&&/решени|ответ/i.test(label))anchor=id;
+      });
+    },
+    text(t){if(label.length<120)label+=t.text}
+  });
+  try{
+    const r=await fetch("https://gdz.top/"+book+"/"+slug,{redirect:"manual",signal:AbortSignal.timeout(3500)});
+    if(r.ok&&r.headers.get("content-type")?.includes("text/html"))
+      await parser.transform(r).body.pipeTo(new WritableStream());
+  }catch{}
+  const response=Response.json({anchor:anchor||"first_switcher"},{headers:{"Cache-Control":"public,max-age=86400"}});
+  if(anchor)await caches.default.put(key,response.clone()).catch(()=>{});
+  return response;
+}
