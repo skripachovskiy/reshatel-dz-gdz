@@ -4,47 +4,101 @@ const gdz=(()=>{
   const source=b=>b[0].startsWith("uchebniki/")?"Решалка":"ГДЗ Топ";
   const url=b=>(source(b)==="Решалка"?"https://reshalka.com/":"https://gdz.top/")+b[0];
   const link=' target="_blank" rel="noopener noreferrer"';
-  function viewSolution(b,row,rows){
+  let mathReady;
+  function loadMath(){
+    if(!mathReady)mathReady=new Promise(resolve=>{
+      const script=document.createElement("script");
+      script.src="/assets/katex/katex.min.js";
+      script.onload=script.onerror=()=>resolve(window.katex);
+      document.head.append(script);
+    });
+    return mathReady;
+  }
+  async function drawAnswer(canvas,tokens){
+    const math=tokens.some(([k,v])=>k==="text"&&v.includes("$"))?await loadMath():null;
+    const decoder=document.createElement("textarea");
+    const allowed=new Set("strong b i em u sup sub ol ul li table thead tbody tr th td code".split(" "));
+    const body=document.createElement("article");
+    body.className="gWork";
+    let line=document.createElement("div"),target=line;
+    function flush(){
+      if(target!==line){target.append(document.createElement("br"));return}
+      const text=line.textContent.trim();
+      if(text||line.querySelector("img,math")){
+        if(/^ответ(?:ы)?(?:\s*[:.−–—]|$)/i.test(text))line.className="gAnswer";
+        if(/^[а-яa-z]\)$/i.test(text))line.className="gPart";
+        body.append(line);
+      }
+      target=line=document.createElement("div");
+    }
+    for(const [type,value] of tokens){
+      if(type==="line"){flush();continue}
+      if(type==="open"&&allowed.has(value)){
+        const child=document.createElement(value);
+        target.append(child);target=child;
+      }else if(type==="close"&&target!==line&&target.localName===value){
+        target=target.parentNode;
+      }else if(type==="img"&&/^https:\/\/(?:gdz\.top|reshalka\.com)\//.test(value)){
+        const img=new Image();
+        img.referrerPolicy="no-referrer";
+        img.alt="Иллюстрация к решению";
+        img.onerror=()=>img.replaceWith("Не удалось загрузить изображение решения.");
+        img.src=value;
+        target.append(img);
+      }else if(type==="text"){
+        decoder.innerHTML=value.replaceAll("<","&lt;");
+        const text=decoder.value;
+        for(const piece of text.split(/(\$\$[^$]+\$\$|\$[^$\n]+\$)/g)){
+          if(piece.startsWith("$")&&piece.endsWith("$")&&piece.length>2){
+            const display=piece.startsWith("$$"),n=display?2:1,tex=piece.slice(n,-n);
+            const el=document.createElement("span");
+            try{
+              math.render(tex,el,{output:"mathml",displayMode:display,trust:false,maxExpand:500,maxSize:10,strict:"ignore"});
+            }catch{el.textContent=tex}
+            target.append(el);
+          }else target.append(piece);
+        }
+      }
+    }
+    target=line;flush();
+    canvas.replaceChildren(body);
+  }
+  function viewSolution(b,row){
     const dialog=document.createElement("dialog");
     dialog.id="gViewer";
     dialog.setAttribute("aria-labelledby","gHeading");
-    html(dialog,'<div class="gBar"><div><small>'+esc(b[2])+' · '+b[1]+' класс · '+source(b)+'</small><strong id="gHeading"></strong></div><button id="gClose" aria-label="Закрыть" autofocus>×</button></div>'+
-      '<div id="gCanvas"><span role="status">Загружаю решение…</span></div>'+
-      '<div class="gBar"><button id="gPrev">‹ Назад</button><button id="gRetry">Обновить</button><button id="gForward">Далее ›</button></div>');
+    html(dialog,'<header class="gBar"><div><small>'+esc(b[2])+' · '+b[1]+' класс</small><strong id="gHeading"></strong></div><button id="gClose" aria-label="Закрыть" autofocus>×</button></header><div id="gCanvas" aria-live="polite"></div>');
     $("gBook").append(dialog);
-    let at=rows.indexOf(row),revision=0;
-    async function render(){
-      const token=++revision,[n,slug,,kind]=rows[at];
-      $("gHeading").textContent=kind?"Страница "+n:"Решение № "+n;
-      $("gPrev").disabled=at===0;
-      $("gForward").disabled=at===rows.length-1;
-      const canvas=$("gCanvas");
-      html(canvas,'<span role="status">Загружаю решение…</span>');
-      let anchor="task-snapshot";
-      if(!b[0].startsWith("uchebniki/")){
-        const data=await request("gdz/anchor?book="+encodeURIComponent(b[0])+"&slug="+encodeURIComponent(slug)).catch(()=>null);
-        anchor=data?.anchor||"first_switcher";
+    const canvas=dialog.querySelector("#gCanvas"),heading=dialog.querySelector("#gHeading");
+    async function render(n,slug,kind){
+      heading.textContent=kind?"Страница "+n:"Решение № "+n;
+      html(canvas,'<div class="gMessage" role="status">Загружаю решение…</div>');
+      try{
+        const data=await request("gdz/solution?book="+encodeURIComponent(b[0])+"&slug="+encodeURIComponent(slug));
+        if(!dialog.open)return;
+        if(data.choices){
+          canvas.replaceChildren();
+          const group=document.createElement("div");
+          group.className="gChoices";
+          for(const [id,title] of data.choices){
+            const button=document.createElement("button");
+            button.textContent=title;
+            button.onclick=()=>render(title.replace(/^номер\s*/i,""),id,0);
+            group.append(button);
+          }
+          canvas.append("Выбери задание на странице",group);
+          return;
+        }
+        await drawAnswer(canvas,data.tokens);
+        canvas.scrollTop=0;
+      }catch(err){
+        html(canvas,'<div class="gMessage">'+esc(err.message)+'</div>');
       }
-      if(!dialog.open||revision!==token)return;
-      const frame=document.createElement("iframe");
-      frame.title=$("gHeading").textContent+" · "+source(b);
-      frame.referrerPolicy="no-referrer";
-      frame.setAttribute("sandbox","allow-same-origin");
-      frame.src=url(b)+"/"+slug+"#"+anchor;
-      frame.onload=()=>frame.classList.add("ready");
-      canvas.append(frame);
-      setTimeout(()=>{
-        if(dialog.open&&revision===token&&!frame.classList.contains("ready"))
-          canvas.firstChild.textContent="Источник долго отвечает. Попробуй обновить решение.";
-      },12000);
     }
     $("gClose").onclick=()=>dialog.close();
-    $("gPrev").onclick=()=>{if(at>0){at--;render()}};
-    $("gForward").onclick=()=>{if(at+1<rows.length){at++;render()}};
-    $("gRetry").onclick=render;
     dialog.onclose=()=>{dialog.remove();$("gNum")?.focus({preventScroll:true})};
     dialog.showModal();
-    render();
+    render(row[0],row[1],row[3]);
   }
   function local(groups){
     const out=[];
@@ -122,7 +176,7 @@ const gdz=(()=>{
       const slug=e.target.closest("[data-exercise]")?.dataset.exercise;
       const rows=items.filter(x=>x[3]===kind);
       const row=rows.find(x=>x[1]===slug);
-      if(row&&!$("gViewer"))viewSolution(b,row,rows);
+      if(row&&!$("gViewer"))viewSolution(b,row);
     };
     input.value=num;
     input.oninput=()=>{limit=60;draw()};
