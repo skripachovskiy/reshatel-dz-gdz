@@ -48,6 +48,10 @@ def matches(user, password):
     if saved.startswith("pbkdf2$"):
         return secrets.compare_digest(_hash_pw(user["login"],password,saved.split("$")[1]), saved)
     old=hashlib.sha256((AUTH_SALT+user["login"].lower()+":"+password).encode()).hexdigest()
+    if saved.startswith("migration$"):
+        _,salt,expected=saved.split("$")
+        derived=hashlib.pbkdf2_hmac("sha256",old.encode(),bytes.fromhex(salt),600000)
+        return secrets.compare_digest(derived.hex(),expected)
     return secrets.compare_digest(old,saved)
 
 
@@ -154,6 +158,20 @@ def init_db() -> None:
         for k, v in defaults.items():
             c.execute("INSERT OR IGNORE INTO settings(k, v) VALUES (?, ?)", (k, v))
 
+        initial=os.environ.get("SOLVER_INITIAL_DATA")
+        if initial and not c.execute("SELECT 1 FROM users").fetchone():
+            state=json.loads(initial)
+            if state.get("format")!="solver-admin-v1" or not state.get("users"):
+                raise ValueError("Invalid initial data")
+            for u in state["users"]:
+                if u["role"]!="admin" or not re.fullmatch(r"migration\$[0-9a-f]{32}\$[0-9a-f]{64}",u["verifier"]):
+                    raise ValueError("Invalid admin record")
+                c.execute("""INSERT INTO users(uid,login,password_hash,role,grade,hwid,banned,created_at,last_seen)
+                             VALUES(:uid,:login,:verifier,:role,:grade,:hwid,:banned,:created_at,:last_seen)""",u)
+            for k in defaults:
+                if k in state["settings"]:
+                    v=state["settings"][k]
+                    c.execute("UPDATE settings SET v=? WHERE k=?",(str(int(v)) if isinstance(v,bool) else str(v),k))
         if not c.execute("SELECT 1 FROM users WHERE role='admin'").fetchone():
             name=os.environ.get("SOLVER_ADMIN","admin").lower()
             pw=os.environ.get("SOLVER_ADMIN_PASSWORD","")
