@@ -32,3 +32,4 @@ body:has(#gViewer[open]){overflow:hidden}
 .gChoices button{font-size:16px;padding:12px 16px;border-radius:12px;background:#203567;color:#fff}
 .gMessage{color:var(--muted);padding:16px 0}
 @media(max-width:600px){#gViewer{border-radius:18px;max-height:94dvh}.gBar{padding:17px 18px}#gCanvas{padding:16px 18px 24px;font-size:16px}.gWork{gap:7px}}
+.gAi{display:block;color:#a6c4ff;margin-bottom:16px;font-size:14px}

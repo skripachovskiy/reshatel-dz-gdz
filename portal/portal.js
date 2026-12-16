@@ -31,7 +31,7 @@ async function request(path,data){
   headers["X-Device"]=device;
   let r,d;
   const controller=new AbortController();
-  const timeout=path==="solve"?155000:path==="public/config"||path==="auth/me"?10000:30000;
+  const timeout=path==="solve"?155000:path.startsWith("gdz/condition?")?60000:path==="public/config"||path==="auth/me"?10000:30000;
   const alarm=setTimeout(()=>controller.abort(),timeout);
   try {
     r=await fetch("/api/"+path,{headers,signal:controller.signal,method:data?"POST":"GET",body:data?JSON.stringify(data):undefined,cache:"no-store"});

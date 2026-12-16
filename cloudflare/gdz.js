@@ -3,13 +3,13 @@ const allowed=new Set(catalogue.map(row=>row[0]));
 const clean=s=>s.replace(/\s+/g," ").replace(/&nbsp;/g," ").trim().slice(0,90);
 
 // Only public table-of-contents labels and relative links. No answer pages or user data.
-export async function contents(path,origin){
+export async function contents(path,origin,refresh=false){
   if(!allowed.has(path))return Response.json({error:"Нет такого издания"},{status:404});
   const second=path.startsWith("uchebniki/");
   const base=(second?"https://reshalka.com/":"https://gdz.top/")+path;
   const key=new Request(origin+"/menu-v2/"+path);
   const cache=caches.default;
-  const cached=await cache.match(key);
+  const cached=!refresh&&await cache.match(key);
   if(cached)return cached;
   const rows=[],seen=new Set(),sections=[];
   let context="";
@@ -141,4 +141,86 @@ export async function solution(url){
   if(tokens.length)return reply({tokens});
   if(choices.size)return reply({choices:[...choices]});
   return reply({error:"Для этого номера пока нет доступного решения."});
+}
+
+// Resolve the printed exercise in this exact edition. Reshalka IDs are not printed numbers.
+const normal=s=>String(s||"").replace(/[№\s]/g,"").replace(/[,-]/g,".").toLowerCase();
+const missing="Не удалось подтвердить условие в этом издании. Проверь номер, часть и раздел.";
+export async function condition(url){
+  const book=url.searchParams.get("book"),number=normal(url.searchParams.get("number"));
+  let slug=url.searchParams.get("slug");
+  const reply=body=>Response.json(body,{headers:{"Cache-Control":"private, no-store"}});
+  if(!allowed.has(book)||!number||number.length>90)return reply({error:missing});
+  const second=book.startsWith("uchebniki/");
+  let matched=false;
+  if(!slug){
+    const {rows}=await (await contents(book,url.origin,true)).json();
+    const found=rows.filter(([n,,,page])=>!page&&normal(n)===number);
+    if(found.length>1)return reply({options:found});
+    if(found.length){slug=found[0][1];matched=true}
+    else if(!second&&/^\d{1,5}(?:\.\d{1,5})?$/.test(number))slug=number.replace(".","-");
+    else return reply({error:missing});
+  }
+  if(!/^[\w-][\w.-]{0,79}$/.test(slug)||slug.startsWith("page-"))return reply({error:missing});
+  const origin=second?"https://reshalka.com":"https://gdz.top";
+  const base=origin+"/"+book+"/"+slug;
+  let heading="",label="",active=second,text="",done=false,table=false;
+  const images=[],embedded=[];
+  function image(el,list){
+    const path=el.getAttribute("data-src")||el.getAttribute("src");
+    if(!path)return;
+    const src=new URL(path,base);
+    if(src.origin===origin&&/^\/(media|uploads|images)\//.test(src.pathname)&&!src.username&&!src.password&&!list.includes(src.href))list.push(src.href);
+  }
+  const reader=new HTMLRewriter().on("h1",{element(){heading+=" "},text(t){if(heading.length<500)heading+=t.text}});
+  if(!second){
+    reader.on("details.solution > summary",{
+      element(el){label="";active=false;el.onEndTag(()=>active=!done&&/^\s*условие/i.test(label))},
+      text(t){label+=t.text}
+    }).on("details.solution .images img",{element(el){if(active)image(el,images)}});
+  }
+  const root=second?".task-block > .markdown":"details.solution .exercisetool";
+  let reading=false;
+  reader.on(root,{
+    element(el){reading=active&&!done;el.onEndTag(()=>{if(reading)done=true;reading=false})},
+    text(t){if(reading&&text.length<10000)text+=t.text}
+  }).on(root+" *",{
+    element(el){
+      if(!reading)return;
+      if(el.tagName==="img")image(el,embedded);
+      if(el.tagName==="table")table=true;
+      if(["td","th"].includes(el.tagName))text+=" | ";
+      if(["p","br","li","tr"].includes(el.tagName))text+="\n";
+      if(el.tagName==="sup")text+="^";
+      if(el.tagName==="sub")text+="_";
+    }
+  });
+  try{
+    const r=await fetch(base,{redirect:"manual",signal:AbortSignal.timeout(9000)});
+    if(!r.ok||!r.headers.get("content-type")?.includes("text/html"))return reply({error:missing});
+    await reader.transform(r).body.pipeTo(new WritableStream());
+    const printed=heading.match(/(?:номер\s*№?|упражнение\s*№?|задание\s*№?|задача\s*№?)\s*(\d+(?:[.-]\d+)*[а-яa-z]?)/i)?.[1];
+    if(printed&&/^\d/.test(number)&&normal(printed)!==number)return reply({error:missing});
+    if(!matched&&!printed){
+      const {rows}=await (await contents(book,url.origin)).json();
+      if(!rows.some(([n,id,,page])=>!page&&slug===id&&normal(n)===number))return reply({error:missing});
+    }
+    text=text.replace(/&nbsp;|\u00a0/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/\n\s*\n/g,"\n").trim();
+    const pics=embedded.length?embedded:(!text||table||/рисунк|рис\.|черт[её]ж|схем[аеу]|таблиц/i.test(text))?images:[];
+    if(text.length>5900||pics.length>5||(!pics.length&&text.length<3))return reply({error:missing});
+    const pictures=[];
+    let size=0;
+    for(const src of pics){
+      const response=await fetch(src,{redirect:"manual",signal:AbortSignal.timeout(7000)});
+      const type=response.headers.get("content-type")?.split(";")[0];
+      if(!response.ok||!/^image\/(jpeg|png|webp)$/.test(type)||Number(response.headers.get("content-length"))>5000000)throw Error();
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      size+=bytes.length;
+      if(size>6000000)throw Error();
+      let binary="";
+      for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+      pictures.push("data:"+type+";base64,"+btoa(binary));
+    }
+    return reply({text,pictures,slug});
+  }catch{return reply({error:"Не получилось загрузить условие целиком. Попробуй ещё раз позже."})}
 }

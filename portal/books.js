@@ -112,13 +112,14 @@ const shelf=(()=>{
         const n=numberKey($("bookNumber").value);
         const tasks=data.filter(x=>!n||numberKey(x.num)===n);
         if(!tasks.length){
-          html($("bookRows"),'<p class="card">'+(data.length?'Этого номера нет в базе. ':'Для этого издания есть только описание. ')+'Прикрепи страницу или введи условие. Номер сам по себе не определяет задачу.</p>');
+          html($("bookRows"),'<p class="card">'+(data.length?'Этого номера нет в базе. ':'Для этого издания есть только описание. ')+'Нажми «Найти ГДЗ» и выбери издание. Если готового ответа нет, ИИ попробует решить по найденному условию.</p>');
           return;
         }
         html($("bookRows"),tasks.slice(0,max).map((x,i)=>'<details class="card" '+(n&&tasks.length===1?"open":"")+'><summary>№ '+esc(x.num)+' · '+esc(x.topic||x.task.slice(0,72))+'</summary><p class="answer">'+esc(x.task)+'</p>'+(x.solutionText?'<p class="answer"><b>Ответ из сборника</b><br>'+format(x.solutionText)+'</p>':'')+'<button class="soft explain" data-ex="'+i+'">Разобрать с ИИ</button></details>').join("")+(tasks.length>max?'<button class="soft" id="moreTasks">Показать ещё</button>':""));
         if($("moreTasks"))$("moreTasks").onclick=()=>{max+=24;draw()};
         box.querySelectorAll("[data-ex]").forEach(el=>el.onclick=()=>{
           const x=tasks[Number(el.dataset.ex)];
+          if(x.task&&!x.solutionText)return gdz.solveLocal(b,x);
           begin(b,x.num,"text",x.task);
         });
       };

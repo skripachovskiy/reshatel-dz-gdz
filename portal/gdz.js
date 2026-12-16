@@ -63,18 +63,84 @@ const gdz=(()=>{
     target=line;flush();
     canvas.replaceChildren(body);
   }
-  function viewSolution(b,row){
+  function printedTask(text){
+    const lines=text.split("\n").flatMap(s=>s.match(/.{1,60}(?:\s+|$)|.{1,60}/gu)||[]);
+    const sheet=document.createElement("canvas");
+    sheet.width=1150;sheet.height=Math.min(2400,Math.max(120,50+lines.length*40));
+    const ctx=sheet.getContext("2d");
+    ctx.fillStyle="white";ctx.fillRect(0,0,sheet.width,sheet.height);
+    ctx.fillStyle="black";ctx.font="30px Arial";
+    lines.forEach((s,i)=>ctx.fillText(s,24,46+i*40,1100));
+    return sheet.toDataURL("image/jpeg",.92);
+  }
+  async function taskSheet(pictures){
+    const images=await Promise.all(pictures.map(async src=>{
+      const img=new Image();
+      img.src=src;await img.decode();
+      return img;
+    }));
+    const canvas=document.createElement("canvas");
+    const width=Math.max(...images.map(i=>i.width)),height=images.reduce((s,i)=>s+i.height,0);
+    const scale=Math.min(1,2400/Math.max(width,height));
+    canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);
+    let y=0;
+    for(const img of images){ctx.drawImage(img,0,y,img.width*scale,img.height*scale);y+=img.height*scale}
+    return canvas.toDataURL("image/jpeg",.92);
+  }
+  async function solveNumber(b,n,slug,dialog,canvas,render,localTask){
+    const msg=text=>{html(canvas,'<div class="gMessage" role="status">'+esc(text)+'</div>')};
+    msg("Ищу условие в выбранном издании…");
+    const data=localTask?{text:localTask,pictures:[]}:await request("gdz/condition?"+new URLSearchParams({book:b[0],number:n,slug}));
+    if(!dialog.open)return;
+    if(data.options){
+      const group=document.createElement("div");
+      group.className="gChoices";
+      for(const [number,id,note] of data.options){
+        const button=document.createElement("button");
+        button.textContent="№ "+number+" · "+note;
+        button.onclick=()=>render(number,id,0);
+        group.append(button);
+      }
+      canvas.replaceChildren("Уточни раздел задания",group);
+      return;
+    }
+    const photo=!!data.pictures.length;
+    if(data.text.length>5900)throw Error("Условие слишком длинное для автоматического разбора.");
+    const query=data.text;
+    const print=query.replace(/\$/g,"").replace(/(\d+)\\(?:d|t)?frac\{(\d+)\}\{(\d+)\}/g,"($1 + $2/$3)").replace(/\\(?:d|t)?frac\{(\d+)\}\{(\d+)\}/g,"($1/$2)").replace(/\\,/g," ");
+    const image=photo?await taskSheet(data.pictures):printedTask(print);
+    if(!dialog.open)return;
+    msg("Условие найдено. ИИ решает задание…");
+    const title=[b[2],b[1]?b[1]+" класс":"",b[3],b[4]].filter(Boolean).join(" · ");
+    const {item,cached}=await request("solve",{fromGdz:true,kind:photo?"photo":"text",image,
+      query:query||"Условие на иллюстрации из учебника.",book:{title,num:n}});
+    if(!dialog.open)return;
+    const tokens=item.answer.replace(/\*\*/g,"").split(/\r?\n/).flatMap(s=>[["text",s.trim()],["line"]]);
+    await drawAnswer(canvas,tokens);
+    const label=document.createElement("small");
+    label.className="gAi";
+    label.textContent=cached?"Решение ИИ · из истории":"Решение ИИ · проверь вычисления и выводы";
+    canvas.prepend(label);
+    canvas.scrollTop=0;
+  }
+  function viewSolution(b,row,localTask){
     const dialog=document.createElement("dialog");
     dialog.id="gViewer";
     dialog.setAttribute("aria-labelledby","gHeading");
     html(dialog,'<header class="gBar"><div><small>'+esc(b[2])+' · '+b[1]+' класс</small><strong id="gHeading"></strong></div><button id="gClose" aria-label="Закрыть" autofocus>×</button></header><div id="gCanvas" aria-live="polite"></div>');
-    $("gBook").append(dialog);
+    (localTask?$("volumeDetail"):$("gBook")).append(dialog);
     const canvas=dialog.querySelector("#gCanvas"),heading=dialog.querySelector("#gHeading");
     async function render(n,slug,kind){
       heading.textContent=kind?"Страница "+n:"Решение № "+n;
       html(canvas,'<div class="gMessage" role="status">Загружаю решение…</div>');
       try{
-        const data=await request("gdz/solution?book="+encodeURIComponent(b[0])+"&slug="+encodeURIComponent(slug));
+        const data=slug?await request("gdz/solution?book="+encodeURIComponent(b[0])+"&slug="+encodeURIComponent(slug)).catch(err=>{
+          if(kind)throw err;
+          return null;
+        }):null;
+        if(!data&&dialog.open)return await solveNumber(b,n,slug,dialog,canvas,render,localTask);
         if(!dialog.open)return;
         if(data.choices){
           canvas.replaceChildren();
@@ -83,13 +149,18 @@ const gdz=(()=>{
           for(const [id,title] of data.choices){
             const button=document.createElement("button");
             button.textContent=title;
-            button.onclick=()=>render(title.replace(/^номер\s*/i,""),id,0);
+            button.onclick=()=>render(title.replace(/^номер\s*/i,"").split(",")[0],id,0);
             group.append(button);
           }
           canvas.append("Выбери задание на странице",group);
           return;
         }
         await drawAnswer(canvas,data.tokens);
+        if(!kind&&!data.tokens.some(([k,v])=>k==="text"&&v.trim())){
+          const images=[...canvas.querySelectorAll("img")];
+          if(images.length)try{await Promise.all(images.map(img=>img.decode()))}
+          catch{if(dialog.open)await solveNumber(b,n,slug,dialog,canvas,render)}
+        }
         canvas.scrollTop=0;
       }catch(err){
         html(canvas,'<div class="gMessage">'+esc(err.message)+'</div>');
@@ -161,18 +232,24 @@ const gdz=(()=>{
       '<p class="fine" id="gStatus" role="status"></p><div id="gHits"></div><button class="soft" id="gNext" hidden>Ещё номера</button>');
     const input=$("gNum");
     $("gBack").onclick=()=>{box.hidden=true;home.hidden=false;btn.focus({preventScroll:true});window.scrollTo(0,y)};
-    let items=local(b[5]),kind=items.some(x=>!x[3])?0:1,limit=60,pending=true,partial=true,changed=false;
+    let items=local(b[5]),kind=items.length&&!items.some(x=>!x[3])?1:0,limit=60,pending=true,partial=true,changed=false;
     function draw(){
       const q=norm(input.value),list=items.filter(x=>x[3]===kind);
       const exact=q?list.filter(x=>norm(x[0])===q):[];
       const hits=exact.length||/^\d/.test(q)?exact:list.filter(x=>!q||norm(x[0]).startsWith(q)||norm(x[2]).includes(q)&&!(/^\d/.test(q)));
-      html($("gTabs"),["Задания","Страницы"].map((s,k)=>items.some(x=>x[3]===k)?'<button data-kindnum="'+k+'" class="'+(k===kind?"on":"")+'">'+s+'</button>':"").join(""));
+      html($("gTabs"),["Задания","Страницы"].map((s,k)=>(!k||items.some(x=>x[3]===k))?'<button data-kindnum="'+k+'" class="'+(k===kind?"on":"")+'">'+s+'</button>':"").join(""));
       $("gStatus").textContent=(pending?"Обновляю оглавление… ":partial?"Доступна часть указателя. ":"")+
         (hits.length?"Найдено · "+hits.length+"  /  "+source(b):pending?"":items.length?"Совпадений нет. Проверь раздел или открой оглавление.":"Открой оглавление по ссылке выше и выбери номер на сайте источника.");
       html($("gHits"),hits.slice(0,limit).map(([n,slug,note])=>'<button data-exercise="'+esc(slug)+'"><b>'+(kind?"Стр. ":"№ ")+esc(n)+'</b>'+(note?'<small>'+esc(note)+'</small>':"")+'</button>').join(""));
+      if(!pending&&!hits.length&&!kind&&/^\d{1,6}(?:\.\d{1,5})?[а-яa-z]?$/.test(q)){
+        $("gStatus").textContent="Готового решения нет. Можно проверить условие в этом издании и решить с ИИ.";
+        html($("gHits"),'<button data-lookup="'+esc(q)+'"><b>Найти и решить № '+esc(q)+'</b><small>Без фото</small></button>');
+      }
       $("gNext").hidden=hits.length<=limit;
     }
     $("gHits").onclick=e=>{
+      const lookup=e.target.closest("[data-lookup]")?.dataset.lookup;
+      if(lookup&&!$("gViewer"))return viewSolution(b,[lookup,"","",0]);
       const slug=e.target.closest("[data-exercise]")?.dataset.exercise;
       const rows=items.filter(x=>x[3]===kind);
       const row=rows.find(x=>x[1]===slug);
@@ -196,9 +273,11 @@ const gdz=(()=>{
       const seen=new Set(data.rows.map(row=>row[1]));
       items=data.rows.concat(items.filter(x=>!seen.has(x[1])));
       partial=false;
-      if(!changed&&items.some(x=>!x[3]))kind=0;
+      if(!changed)kind=items.some(x=>!x[3])?0:1;
     }
     draw();
   }
-  return {show,lookup(grade,author,number){preset={grade,author,number};navigate("gdz")}};
+  return {show,solveLocal(b,x){
+    if(!$("gViewer"))viewSolution(["",b.grades[0],b.title,b.authors,b.pub],[x.num,"","",0],x.task);
+  },lookup(grade,author,number){preset={grade,author,number};navigate("gdz")}};
 })();
