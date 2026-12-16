@@ -361,6 +361,7 @@ async function navigate(name){
   const head='<h2>'+titles[name]+'</h2>';
   const switcher='<div class="tabs">'+[["admin","Участники"],["inbox","Обращения"],["settings","Доступ"]].map(([key,title])=>'<button data-page="'+key+'" class="'+(key===name?"on":"")+'">'+title+'</button>').join("")+'</div>';
   try{
+    if(name==="gdz"){await gdz.show(stamp);return}
     if(name==="subjects"){await getCatalog();if(stamp===version)drawSubjects();return}
     if(name==="profile"){
       html(page,head+'<div class="grid"><article class="card"><small>UID '+me.uid+'</small><h2>'+esc(me.login)+'</h2><p>'+(me.role==="admin"?"Администратор":esc(me.grade)+" класс")+'</p><p class="fine">ID браузера · '+esc(device)+'</p><br><button data-action="logout" class="soft">Выйти из аккаунта</button></article><form data-post="password" method="post" class="card"><h3>'+(me.hasPassword?"Сменить пароль":"Задать пароль для решателя")+'</h3><p class="fine">Для входа по логину '+esc(me.login)+' без ChatGPT.</p><input hidden autocomplete="username" value="'+esc(me.login)+'">'+(me.hasPassword?'<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password" maxlength="256"></label>':'')+'<label>Новый пароль<input type="password" autocomplete="new-password" name="new" required minlength="12" maxlength="256" placeholder="От 12 символов"></label><button class="primary">Сохранить пароль</button></form></div>');

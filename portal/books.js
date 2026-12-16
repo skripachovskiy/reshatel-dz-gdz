@@ -75,7 +75,7 @@ const shelf=(()=>{
     const own=data.bundle.books.map((b,i)=>prepare({...b,id:"own"+i,grades:[],source:"school",count:b.exercises.length}));
     records=[...own,...base];
     const subjects=[...new Set(records.map(b=>b.subject))].sort((a,b)=>a.localeCompare(b,"ru"));
-    const form='<div class="bookHead"><h2>Учебники</h2><button class="primary" data-photo-book>Решить по фото</button></div>'+
+    const form='<div class="bookHead"><h2>Учебники</h2><button class="soft" data-page="gdz">ГДЗ по номеру</button><button class="primary" data-photo-book>Решить по фото</button></div>'+
       '<div class="fine">Ищи по фамилии, классу и номеру. Если в каталоге есть только описание книги, добавь фото страницы или текст задания.</div>'+
       '<input type="search" id="search" aria-label="Учебник, автор или номер" placeholder="Например, Виленкин 5 класс № 123" maxlength="160">'+
       '<div class="selectors"><select aria-label="Класс" id="bookGrade"><option value="">Все классы</option>'+opts(Array.from({length:11},(_,i)=>[String(i+1),(i+1)+" класс"]))+'</select>'+
@@ -97,10 +97,11 @@ const shelf=(()=>{
     const id=++revision,box=$("volumeDetail");
     $("libraryHome").hidden=true;box.hidden=false;
     html(box,'<button class="back" id="backBooks">‹ Все учебники</button><div class="fine">'+sourceLink(b)+'</div><h2>'+esc(b.title)+'</h2><p>'+esc(b.authors)+'</p><p class="fine">'+esc(b.pub||"")+'</p>'+
-      '<div class="bookLine"><input id="bookNumber" type="search" placeholder="Номер задания" maxlength="30" aria-label="Номер задания"><button class="primary" data-from-book="photo">По фото</button><button class="soft" data-from-book="text">Ввести текст</button></div>'+
+      '<div class="bookLine"><input id="bookNumber" type="search" placeholder="Номер задания" maxlength="30" aria-label="Номер задания"><button class="soft" id="toGdz">Найти ГДЗ</button><button class="primary" data-from-book="photo">По фото</button><button class="soft" data-from-book="text">Ввести текст</button></div>'+
       '<div id="bookRows" aria-live="polite">Загрузка…</div>');
     $("backBooks").onclick=()=>{revision++;box.hidden=true;$("libraryHome").hidden=false;$("search").focus()};
     $("bookNumber").value=number;
+    $("toGdz").onclick=()=>gdz.lookup(b.grades[0],(b.authors||"").match(/[А-ЯЁ][а-яё-]{2,}/)?.[0]||"",$("bookNumber").value);
     box.querySelectorAll("[data-from-book]").forEach(el=>el.onclick=()=>begin(b,numberKey($("bookNumber").value),el.dataset.fromBook));
     window.scrollTo(0,0);
     try{

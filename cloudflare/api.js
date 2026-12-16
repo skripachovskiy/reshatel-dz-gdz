@@ -47,6 +47,7 @@ function tools(id,q){
  return "";
 }
 const catalog=[["Математика",["percent","Проценты","Процент и число, например 15 200"],["average","Среднее","Числа через пробел"],["rect","Прямоугольник","Длина и ширина через пробел"]],["Русский язык",["words","Слова и символы","Текст"],["vowels","Число слогов","Слова через пробел"]],["Физика",["speed","Скорость","Расстояние в км и время в часах через пробел"]],["Информатика",["binary","Системы счисления","Целое положительное число"]]].map(([name,...fs],i)=>({id:String(i),name,filters:fs.map(([id,name,placeholder])=>({id,name,placeholder}))}));
+import {contents} from "./gdz.js";
 export async function api(req,env){
  const path=new URL(req.url).pathname.slice(5),post=req.method==="POST";
  if(!post&&req.method!=="GET")return bad("Метод не поддерживается",405);
@@ -63,6 +64,7 @@ export async function api(req,env){
  if(auth instanceof Response)return auth;
  const {uid,owner}=auth;
  const lookup=()=>one("SELECT banned FROM users WHERE uid=?",uid);
+ if(path==="gdz"&&!post){const url=new URL(req.url);return contents(url.searchParams.get("book"),url.origin)}
  if(path==="tools")return json({subjects:catalog,lessons});
  if(path==="solve"&&post){
     const kind=field("kind"),note=field("query",6000),image=field("image",12000001),tool=field("tool");
