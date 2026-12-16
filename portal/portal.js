@@ -164,6 +164,7 @@ function drawLesson(s){
     return items.map(f=>'<button class="topic" data-kind="'+kind+'" data-topic="'+f.id+'"><span><b>'+esc(f.name)+'</b><span class="meta">'+esc(f.examples?.[0]||examples[f.id])+'</span></span><span class="arr">›</span></button>').join("");
   }
   html(page,'<button class="back" data-page="subjects">‹ Все предметы</button><h2>'+esc(s.name)+'</h2><div class="methods"><button class="primary" data-kind="photo">Решить по фото</button><button class="soft" data-kind="text">Ввести условие</button></div><h3>Темы с ИИ</h3><div class="library">'+options(s.filters,"text")+'</div>'+(extra?'<h3>Инструменты без лимита ИИ</h3><div class="library">'+options(extra.filters,"offline")+'</div>':""));
+  page.querySelector(".methods").insertAdjacentHTML("beforeend",'<button class="soft" data-shelf-subject="'+esc(s.name==='Музыка и ОБЖ'?'ОБЖ и Музыка':s.name)+'">Учебники</button>');
   page.dataset.lesson=s.id;
   window.scrollTo(0,0);
 }
@@ -172,6 +173,7 @@ function displayLesson(){
   $("chosen").hidden=!active;
   html($("chosen"),active?'<button class="back" data-lesson="'+lesson.id+'">‹ '+esc(lesson.name)+(topic?" · "+esc(topic.name):"")+'</button><button id="resetLesson" aria-label="Сбросить предмет">×</button>':"");
   if(active)$("resetLesson").onclick=()=>{if(!busy){lesson=topic=null;setMode(mode)}};
+  shelf.chip();
   let list=[];
   if(mode==="text"&&topic){
     $("query").placeholder=topic.placeholder;
@@ -191,6 +193,7 @@ function displayLesson(){
 function selectMethod(kind,id){
   if(busy)return toast("Дождись решения текущего задания.");
   if(shot){shot="";$("shot").removeAttribute("src");$("preview").hidden=true;$("drop").hidden=false}
+  shelf.clear();
   lesson=subjects.find(s=>s.id===page.dataset.lesson);
   topic=lesson.filters.find(f=>f.id===id)||null;
   if(kind==="offline"){
@@ -208,7 +211,7 @@ function selectMethod(kind,id){
 const drafts=new Map();
 let draftKey="photo";
 function switchDraft(){
-  const next=mode==="offline"?"offline:"+$("filter").value:[mode,lesson?.id,topic?.id].join(":");
+  const next=mode==="offline"?"offline:"+$("filter").value:[mode,lesson?.id,topic?.id,shelf.key()].join(":");
   if(next===draftKey)return;
   drafts.set(draftKey,$("query").value);
   $("query").value=drafts.get(next)||"";
@@ -221,7 +224,7 @@ function setMode(m){
   $("photo").hidden=m!=="photo";$("tools").hidden=m!=="offline";
   $("send").hidden=m==="photo"&&!shot;
   $("heading").textContent={photo:"по фото.",text:"по тексту.",offline:"по шагам."}[m];
-  $("query").placeholder=m==="photo"?"Уточнение до загрузки, например «Только № 3»":"Введи условие задания";
+  $("query").placeholder=m==="photo"?"Уточнение до загрузки, например «Только № 3»":"Введи условие или автора, класс и № задания";
   $("notice").textContent={photo:"Снимок сразу отправится в Hugging Face через общий сервер. Убери личные данные. В истории останется текст решения.",text:"Текст получит онлайн-ИИ Hugging Face. Не указывай личные данные.",offline:"Встроенные алгоритмы сервера. Лимит ИИ не расходуется."}[m];
   displayLesson();
   if(m==="offline")loadTools().catch(e=>toast(e.message));
@@ -250,15 +253,21 @@ $("clear").onclick=()=>{
 };
 function allowPhoto(){return me && current==="solve" && mode==="photo" && !busy}
 document.addEventListener("paste",e=>{
+  if(me&&current==="books"&&!busy&&Array.from(e.clipboardData.files).some(f=>f.type.startsWith("image/")))shelf.fromPaste();
   if(!allowPhoto())return;
   const file=Array.from(e.clipboardData.files).find(f=>f.type.startsWith("image/"));
   if(file){e.preventDefault();attach(file)}
 });
 document.ondragover=e=>{if(e.dataTransfer.types.includes("Files")){e.preventDefault();if(allowPhoto())document.body.classList.add("drag")}};
 document.ondragleave=()=>document.body.classList.remove("drag");
-document.ondrop=e=>{e.preventDefault();document.ondragleave();if(allowPhoto())attach(e.dataTransfer.files[0])};
+document.ondrop=e=>{
+  e.preventDefault();document.ondragleave();
+  const file=e.dataTransfer.files[0];
+  if(me&&current==="books"&&!busy&&file?.type.startsWith("image/"))shelf.fromPaste();
+  if(allowPhoto())attach(file);
+};
 async function attach(file){
-  if(!allowPhoto()||!file)return; if(shot)$("query").value="";
+  if(!allowPhoto()||!file)return; if(shot&&!shelf.context())$("query").value="";
   busy=true;
   try{
     shot=await prepareImage(file);$("shot").src=shot;
@@ -279,6 +288,7 @@ function answer(item){
 async function run(){
   if(busy)return;
   const query=$("query").value.trim();
+  if(shelf.reference(query))return shelf.lookup(query);
   if(mode==="photo"&&!shot)return $("file").click();
   if(mode!=="photo"&&!query)return toast("Введи условие задания.");
   busy=true;result.hidden=false;
@@ -286,8 +296,9 @@ async function run(){
   html(result,'<h3 class="busy">Решаю задание…</h3><p class="fine">Можно открыть историю, пока готовится ответ.</p>');
   result.scrollIntoView({block:"nearest",behavior:"smooth"});
   try{
-    const d=await request("solve",{kind:mode,query,image:mode==="photo"?shot:mode==="text"?textSheet(query):"",subject:mode==="offline"?$("subject").value:lesson?.id||"",tool:mode==="offline"?$("filter").value:topic?.id||""});
+    const d=await request("solve",{kind:mode,book:shelf.context(),query,image:mode==="photo"?shot:mode==="text"?textSheet(query):"",subject:mode==="offline"?$("subject").value:lesson?.id||"",tool:mode==="offline"?$("filter").value:topic?.id||""});
     html(result,'<div class="row"><small>'+(d.cached?"Из истории":"Готово")+'</small><button id="copy">Копировать</button></div>'+answer(d.item));
+    shelf.suggest(d.item);
     $("copy").onclick=()=>navigator.clipboard.writeText(d.item.answer).then(()=>toast("Ответ скопирован")).catch(()=>toast("Выдели текст и нажми Ctrl+C"));
     if(current!=="solve")toast("Ответ сохранён в истории.");
   }catch(e){html(result,'<p class="bad">'+esc(e.message)+'</p>')}
@@ -364,9 +375,7 @@ async function navigate(name){
       else html(page,head+empty("Здесь появятся твои решения. Другие ученики их не увидят."));
     }
     if(name==="books"){
-      const rows=d.bundle.books.map(b=>'<details class="card"><summary>'+esc(b.title)+' · '+esc(b.subject)+'</summary><p>'+esc(b.authors)+'</p>'+b.exercises.map(x=>'<details><summary>№ '+esc(x.num)+' · '+esc(x.topic)+'</summary><div class="answer">'+esc(x.task)+'<br>'+format(x.solutionText)+'</div>'+(/^data:image\/(png|jpeg|webp);base64,/.test(x.img)?'<img alt="Решение" src="'+esc(x.img)+'">':'')+'</details>').join("")+'</details>').join("");
-      if(rows){search("Учебник, автор или номер упражнения",rows);page.insertAdjacentHTML("afterbegin",head)}
-      else html(page,head+empty("В общей библиотеке пока нет учебников."));
+      await shelf.show(d,stamp);if(stamp!==version)return;
       if(me.role==="admin")page.insertAdjacentHTML("beforeend",'<details class="card"><summary>Добавить задание в библиотеку</summary><form data-post="admin/exercises/add"><label>Предмет<input name="book_subject" required></label><label>Учебник<input name="book_title" required></label><label>Авторы<input name="book_authors" required></label><label>Номер<input name="num" required></label><label>Задание<textarea name="task" required></textarea></label><label>Ответ<textarea name="solutionText" required></textarea></label><button class="primary">Добавить</button></form></details>');
     }
     if(name==="support")html(page,head+'<form class="card" data-post="feedback"><label>Сообщение администратору<textarea required rows="4" name="message" maxlength="2000" placeholder="Что случилось или что стоит улучшить?"></textarea></label><button class="primary">Отправить</button></form>'+feedback(d.items,false));

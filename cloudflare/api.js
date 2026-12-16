@@ -6,7 +6,7 @@ const now=()=>new Date().toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateSt
 const hash=async data=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(data))),x=>x.toString(16).padStart(2,"0")).join("");
 const url="https://prithivmlmods-qwen3-vl-outpost.hf.space/gradio_api/call/run_router";
 async function ai(image,note,kind){
- const prompt="Ты школьный репетитор. Пиши по-русски, без LaTeX. В первой строке укажи короткую тему, потом условие, решение по шагам и ответ. Сохрани номера. Если снимок плохо читается, попроси уточнить задание. "+(kind==="photo"?"Реши задания на снимке. Уточнение ученика: ":"Используй полное текстовое задание: ")+note;
+ const prompt="Ты школьный репетитор. Пиши по-русски, без LaTeX. В первой строке укажи короткую тему, потом условие, решение по шагам и ответ. Сохрани номера. Если снимок плохо читается, попроси уточнить задание. "+(kind==="photo"?"Если на фото явно видны название учебника или фамилия автора, начни с отдельной строки «Источник: Фамилия Класс № задания», подставив только видимые данные без подписей. Не угадывай источник, класс или номер. Если автора и названия нет, пропусти эту строку. Распознай номера и условия. Реши задания на снимке, сохрани нумерацию. Уточнение ученика: ":"Используй полное текстовое задание: ")+note;
  const signal=AbortSignal.timeout(140000);
  const start=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:["Qwen3-VL-8B-Instruct",prompt,image,1100,.2,.9,50,1.05,45]}),signal});
  if(!start.ok)throw Error();
@@ -70,8 +70,12 @@ export async function api(req,env){
     if(kind!=="offline"&&(!image.startsWith("data:image/jpeg;base64,/9j/")||image.length>12000000))return bad("Выбери снимок меньшего размера.");
     const lesson=kind!=="offline"&&lessons.find(s=>s.id===field("subject"));
     const topic=lesson&&lesson.filters.find(f=>f.id===tool);
-    const context=lesson?lesson.name+(topic?" · "+topic.name:""):"";
-    const assignment=context?"Предмет и тип задания: "+context+"\n"+note:note;
+    const book=kind!=="offline"&&input.book&&typeof input.book.title==="string"?input.book:null;
+    const bookName=book?book.title.replace(/[\r\n]+/g," ").slice(0,240):"";
+    const bookNumber=book?String(book.num||"").replace(/[\r\n]+/g," ").slice(0,30):"";
+    if(bookName&&kind==="text"&&/^(?:№|номер|упр\.?)?\s*\d+[а-я]?$/i.test(note))return bad("Добавь само условие или фотографию страницы.");
+    const context=bookName?(bookName+(bookNumber?" · № "+bookNumber:"")):lesson?lesson.name+(topic?" · "+topic.name:""):"";
+    const assignment=bookName?"Учебник: "+context+". "+(bookNumber?"Разбери только номер "+bookNumber+". ":"")+"Используй только предоставленное условие. Если нужного задания нет на снимке или не видно целиком, попроси прислать его. Не угадывай условие.\n"+note:context?"Предмет и тип задания: "+context+"\n"+note:note;
     const digest=await hash(JSON.stringify([kind,assignment,tool,kind==="photo"?image:""]));
     const find=()=>one("SELECT * FROM feed WHERE uid=? AND digest=?",uid,digest);
     const cached=await find();if(cached)return json({item:cached,cached:true});
@@ -80,7 +84,7 @@ export async function api(req,env){
     catch{return bad("ИИ занят или достигнут общий лимит. Повтори позже или выбери «Инструменты».",503)}
     if(!answer)return bad("Проверь ввод по примеру в поле задания.");
     if((await lookup())?.banned)return bad("Аккаунт заблокирован.",403);
-    const title=((context?context+" · ":"")+(kind==="photo"?answer.split("\n")[0].replace(/[#*]/g,""):note)).slice(0,90)||"Задание";
+    const title=((bookName&&bookNumber?"№ "+bookNumber+" · ":"")+(context?context+" · ":"")+(kind==="photo"?answer.split("\n")[0].replace(/[#*]/g,""):note)).slice(0,90)||"Задание";
     await run("INSERT OR IGNORE INTO feed(uid,digest,kind,title,task,answer,created) VALUES(?,?,?,?,?,?,?)",uid,digest,kind,title,note,answer,now());
     return json({item:await find()});
  }
