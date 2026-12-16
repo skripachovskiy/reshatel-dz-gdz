@@ -89,11 +89,34 @@ const gdz=(()=>{
     for(const img of images){ctx.drawImage(img,0,y,img.width*scale,img.height*scale);y+=img.height*scale}
     return canvas.toDataURL("image/jpeg",.92);
   }
-  async function solveNumber(b,n,slug,dialog,canvas,render,localTask){
+  async function solveNumber(b,n,slug,dialog,canvas,render,localTask,selectedSource){
     const msg=text=>{html(canvas,'<div class="gMessage" role="status">'+esc(text)+'</div>')};
     msg("Ищу условие в выбранном издании…");
-    const data=localTask?{text:localTask,pictures:[]}:await request("gdz/condition?"+new URLSearchParams({book:b[0],number:n,slug}));
+    let data;
+    if(localTask)data={text:localTask,pictures:[]};
+    else try{
+      data=await request("gdz/condition?"+new URLSearchParams({book:b[0],number:n,slug}));
+    }catch(error){
+      if(!dialog.open)return;
+      if(!/^\d{1,5}(?:\.\d{1,5})?[а-яa-z]?$/i.test(norm(n)))throw error;
+      msg("Ищу в интернете · "+b[2]+", "+b[1]+" класс, № "+n+"…");
+      data=await request("gdz/web?"+new URLSearchParams({book:b[0],number:n}));
+    }
     if(!dialog.open)return;
+    if(data.candidates){
+      const group=document.createElement("div");
+      group.className="gChoices gVariants";
+      canvas.replaceChildren("Сверь условие с учебником. Нажми на совпадающее, чтобы решить.",group);
+      for(const task of data.candidates){
+        const button=document.createElement("button");
+        button.textContent=(task.year?task.year+" г. · ":"")+task.source+"\n"+task.text;
+        button.onclick=()=>solveNumber(b,n,slug,dialog,canvas,render,task.text,task.source)
+          .catch(e=>msg(e.message));
+        group.append(button);
+      }
+      return;
+    }
+    const foundAt=data.source||selectedSource;
     if(data.options){
       const group=document.createElement("div");
       group.className="gChoices";
@@ -122,6 +145,7 @@ const gdz=(()=>{
     const label=document.createElement("small");
     label.className="gAi";
     label.textContent=cached?"Решение ИИ · из истории":"Решение ИИ · проверь вычисления и выводы";
+    if(foundAt)label.textContent+=" · Условие с "+foundAt;
     canvas.prepend(label);
     canvas.scrollTop=0;
   }
@@ -242,7 +266,7 @@ const gdz=(()=>{
         (hits.length?"Найдено · "+hits.length+"  /  "+source(b):pending?"":items.length?"Совпадений нет. Проверь раздел или открой оглавление.":"Открой оглавление по ссылке выше и выбери номер на сайте источника.");
       html($("gHits"),hits.slice(0,limit).map(([n,slug,note])=>'<button data-exercise="'+esc(slug)+'"><b>'+(kind?"Стр. ":"№ ")+esc(n)+'</b>'+(note?'<small>'+esc(note)+'</small>':"")+'</button>').join(""));
       if(!pending&&!hits.length&&!kind&&/^\d{1,6}(?:\.\d{1,5})?[а-яa-z]?$/.test(q)){
-        $("gStatus").textContent="Готового решения нет. Можно проверить условие в этом издании и решить с ИИ.";
+        $("gStatus").textContent="Проверю учебник и поищу условие в интернете. Если найду, ИИ решит задание.";
         html($("gHits"),'<button data-lookup="'+esc(q)+'"><b>Найти и решить № '+esc(q)+'</b><small>Без фото</small></button>');
       }
       $("gNext").hidden=hits.length<=limit;

@@ -56,6 +56,7 @@ function tools(id,q){
  return "";
 }
 const catalog=[["Математика",["percent","Проценты","Процент и число, например 15 200"],["average","Среднее","Числа через пробел"],["rect","Прямоугольник","Длина и ширина через пробел"]],["Русский язык",["words","Слова и символы","Текст"],["vowels","Число слогов","Слова через пробел"]],["Физика",["speed","Скорость","Расстояние в км и время в часах через пробел"]],["Информатика",["binary","Системы счисления","Целое положительное число"]]].map(([name,...fs],i)=>({id:String(i),name,filters:fs.map(([id,name,placeholder])=>({id,name,placeholder}))}));
+import {webCondition} from "./web-search.js";
 import {contents,solution,condition} from "./gdz.js";
 export async function api(req,env){
  const path=new URL(req.url).pathname.slice(5),post=req.method==="POST";
@@ -73,6 +74,7 @@ export async function api(req,env){
  if(auth instanceof Response)return auth;
  const {uid,owner}=auth;
  const lookup=()=>one("SELECT banned FROM users WHERE uid=?",uid);
+ if(path==="gdz/web"&&!post)return webCondition(new URL(req.url));
  if(path==="gdz/condition"&&!post)return condition(new URL(req.url));
  if(path==="gdz/solution"&&!post)return solution(new URL(req.url));
  if(path==="gdz"&&!post){const url=new URL(req.url);return contents(url.searchParams.get("book"),url.origin)}
