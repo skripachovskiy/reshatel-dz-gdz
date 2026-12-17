@@ -1,8 +1,9 @@
 const gdz=(()=>{
   let catalog,preset;
   const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/[,–-]/g,".").replace(/[№\s]/g,"");
-  const source=b=>b[0].startsWith("uchebniki/")?"Решалка":"ГДЗ Топ";
-  const url=b=>(source(b)==="Решалка"?"https://reshalka.com/":"https://gdz.top/")+b[0];
+  const extra=b=>/^(ru|raketa)\//.test(b[0]);
+  const source=b=>b[0].startsWith("ru/")?"GDZ.ru":b[0].startsWith("raketa/")?"ГДЗ Ракета":b[0].startsWith("uchebniki/")?"Решалка":"ГДЗ Топ";
+  const url=b=>extra(b)?(b[0].startsWith("ru/")?"https://gdz.ru/":"https://gdz-raketa.ru/")+b[0].split("/").slice(1).join("/")+"/":(source(b)==="Решалка"?"https://reshalka.com/":"https://gdz.top/")+b[0];
   const link=' target="_blank" rel="noopener noreferrer"';
   let mathReady;
   function loadMath(){
@@ -94,11 +95,13 @@ const gdz=(()=>{
     msg("Ищу условие в выбранном издании…");
     let data;
     if(localTask)data={text:localTask,pictures:[]};
-    else try{
+    else if(!extra(b))try{
       data=await request("gdz/condition?"+new URLSearchParams({book:b[0],number:n,slug}));
     }catch(error){
       if(!dialog.open)return;
       if(!/^\d{1,5}(?:\.\d{1,5})?[а-яa-z]?$/i.test(norm(n)))throw error;
+    }
+    if(!data){
       msg("Ищу в интернете · "+b[2]+", "+b[1]+" класс, № "+n+"…");
       data=await request("gdz/web?"+new URLSearchParams({book:b[0],number:n}));
     }
@@ -161,7 +164,20 @@ const gdz=(()=>{
       heading.textContent=kind?"Страница "+n:"Решение № "+n;
       html(canvas,'<div class="gMessage" role="status">Загружаю решение…</div>');
       try{
-        const data=slug?await request("gdz/solution?book="+encodeURIComponent(b[0])+"&slug="+encodeURIComponent(slug)).catch(err=>{
+        if(extra(b)&&slug){
+          const original=document.createElement("a");
+          original.href=url(b)+slug;
+          original.className="gOriginal";
+          original.target="_blank";
+          original.rel="noopener noreferrer";
+          original.textContent="Открыть на "+source(b)+" ↗";
+          canvas.before(original);
+          if(kind){
+            canvas.textContent="Открой страницу по ссылке выше или выбери номер задания во вкладке «Задания».";
+            return;
+          }
+        }
+        const data=slug&&!extra(b)?await request("gdz/solution?book="+encodeURIComponent(b[0])+"&slug="+encodeURIComponent(slug)).catch(err=>{
           if(kind)throw err;
           return null;
         }):null;
@@ -212,21 +228,24 @@ const gdz=(()=>{
     if(!catalog){
       const res=await fetch("/library/gdz.json");
       if(!res.ok)throw Error("Не удалось открыть список ГДЗ");
-      catalog=await res.json();
+      const extraCatalog=await fetch("/library/extra-gdz.json").then(r=>r.ok?r.json():[]).catch(()=>[]);
+      catalog=(await res.json()).concat(extraCatalog);
     }
     if(version!==stamp)return;
     let grade=Number(initial.grade||me.grade)||0,limit=24;
     html(page,'<section id="gHome"><div class="bookHead"><h2>ГДЗ по номеру</h2><button class="soft" data-page="books">Все учебники</button></div>'+
-      '<p class="fine">Выбери класс и издание. Нажми на номер, чтобы увидеть решение здесь.</p>'+
+      '<p class="fine">Выбери класс и издание. Для GDZ.ru и «ГДЗ Ракеты» открой номер и сверь найденное условие перед решением с ИИ.</p>'+
       '<div id="gGrades" role="group" aria-label="Класс"></div><div class="gFilters"><select aria-label="Предмет" id="gSubject"></select>'+
+      '<select aria-label="Источник" id="gSource"><option value="">Все источники</option>'+[...new Set(catalog.map(source))].map(s=>'<option>'+esc(s)+'</option>').join("")+'</select>'+
       '<input type="search" id="gSearch" aria-label="Поиск учебника" placeholder="Автор, учебник или год издания"></div>'+
       '<p class="fine" id="gCount" role="status"></p><div class="library" id="gList"></div><button id="gMore" class="soft">Показать ещё</button></section><section id="gBook" hidden></section>');
     $("gSearch").value=initial.author||"";
+    const selected=b=>!$("gSource").value||source(b)===$("gSource").value;
     function draw(){
       const words=$("gSearch").value.toLowerCase().replace(/ё/g,"е").trim().split(/\s+/);
       const sub=$("gSubject").value;
-      const matches=catalog.map((b,i)=>({b,i})).filter(({b})=>(!grade||b[1]===grade)&&(!sub||b[2]===sub)&&words.every(w=>[b[2],b[3],b[4],source(b)].join(" ").toLowerCase().replace(/ё/g,"е").includes(w)));
-      matches.sort((a,b)=>a.b[2].localeCompare(b.b[2],"ru")||Number(!a.b[4].startsWith("Учебник"))-Number(!b.b[4].startsWith("Учебник")));
+      const matches=catalog.map((b,i)=>({b,i})).filter(({b})=>selected(b)&&(!grade||b[1]===grade)&&(!sub||b[2]===sub)&&words.every(w=>[b[2],b[3],b[4],source(b)].join(" ").toLowerCase().replace(/ё/g,"е").includes(w)));
+      matches.sort((a,b)=>Number(extra(a.b))-Number(extra(b.b))||a.b[2].localeCompare(b.b[2],"ru")||Number(!a.b[4].startsWith("Учебник"))-Number(!b.b[4].startsWith("Учебник")));
       $("gCount").textContent=matches.length?"Найдено изданий · "+matches.length:"Нет совпадений. Попробуй другую фамилию или выбери все классы.";
       html($("gList"),matches.slice(0,limit).map(({b,i})=>'<button class="volume" data-gbook="'+i+'"><span class="spine"></span><span class="volumeText"><small>'+b[1]+' кл. · '+esc(b[2])+'</small><b>'+esc(b[3])+'</b><span>'+esc(b[4])+'</span><span>'+source(b)+' ›</span></span></button>').join(""));
       $("gMore").hidden=matches.length<=limit;
@@ -234,12 +253,13 @@ const gdz=(()=>{
     function grades(){
       html($("gGrades"),Array.from({length:12},(_,i)=>'<button data-grade="'+i+'" aria-pressed="'+(grade===i)+'">'+(i||"Все")+'</button>').join(""));
       const prev=$("gSubject").value;
-      const subs=[...new Set(catalog.filter(b=>!grade||b[1]===grade).map(b=>b[2]))].sort((a,b)=>a.localeCompare(b,"ru"));
+      const subs=[...new Set(catalog.filter(b=>selected(b)&&(!grade||b[1]===grade)).map(b=>b[2]))].sort((a,b)=>a.localeCompare(b,"ru"));
       html($("gSubject"),'<option value="">Все предметы</option>'+subs.map(s=>'<option>'+esc(s)+'</option>').join(""));
       if(subs.includes(prev))$("gSubject").value=prev;
       limit=24;draw();
     }
     $("gGrades").onclick=e=>{if(e.target.dataset.grade!=null){grade=+e.target.dataset.grade;grades()}};
+    $("gSource").onchange=grades;
     $("gSubject").onchange=$("gSearch").oninput=()=>{limit=24;draw()};
     $("gMore").onclick=()=>{limit+=24;draw()};
     $("gList").onclick=e=>{

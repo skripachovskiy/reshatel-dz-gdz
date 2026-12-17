@@ -1,3 +1,4 @@
+import {extraBooks} from "./extra-gdz.js";
 import books from "../portal/library/gdz.json";
 import routes from "./web-books.json";
 
@@ -119,7 +120,8 @@ async function readTask(url,m){
   return found;
 }
 export async function webCondition(url){
-  const book=books.find(b=>b[0]===url.searchParams.get("book"));
+  const path=url.searchParams.get("book");
+  const book=extraBooks.get(path)||books.find(b=>b[0]===path);
   const n=fold(url.searchParams.get("number")).replace(/[№\s]/g,"").replace(/[,-]/g,".");
   if(!book||!/^\d{1,5}(?:\.\d{1,5})?[а-яa-z]?$/.test(n))return reply({error:notFound});
   const m=metadata(book,n);
@@ -135,7 +137,7 @@ export async function webCondition(url){
     if(!unique.has(key))unique.set(key,task);
   }
   const tasks=[...unique.values()];
-  if(tasks.filter(c=>c.exact).length===1)return reply({...tasks[0],pictures:[]});
+  if(!extraBooks.has(path)&&tasks.filter(c=>c.exact).length===1)return reply({...tasks[0],pictures:[]});
   if(tasks.length)return reply({candidates:tasks.slice(0,5)});
   return reply({error:web.online?notFound:"Поиск временно недоступен. Попробуй позже."});
 }

@@ -1,3 +1,4 @@
+import {extraBooks,extraContents} from "./extra-gdz.js";
 import {inLibrary,calculate} from "./answers.js";
 import lessons from "./lessons.json";
 import {appearance} from "./appearance-api.js";
@@ -84,7 +85,7 @@ export async function api(req,env){
  if(path==="gdz/web"&&!post)return webCondition(new URL(req.url));
  if(path==="gdz/condition"&&!post)return condition(new URL(req.url));
  if(path==="gdz/solution"&&!post)return solution(new URL(req.url));
- if(path==="gdz"&&!post){const url=new URL(req.url);return contents(url.searchParams.get("book"),url.origin)}
+ if(path==="gdz"&&!post){const url=new URL(req.url);const book=url.searchParams.get("book");return extraBooks.has(book)?extraContents(book,url.origin):contents(book,url.origin)}
  if(path==="tools")return json({subjects:catalog,lessons});
  if(path==="solve"&&post){
     const kind=field("kind"),note=field("query",6000),image=field("image",12000001),tool=field("tool");

@@ -34,3 +34,4 @@ body:has(#gViewer[open]){overflow:hidden}
 @media(max-width:600px){#gViewer{border-radius:18px;max-height:94dvh}.gBar{padding:17px 18px}#gCanvas{padding:16px 18px 24px;font-size:16px}.gWork{gap:7px}}
 .gAi{display:block;color:#a6c4ff;margin-bottom:16px;font-size:14px}
 .gVariants button{width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.gVariants button::first-line{color:#a7c7ff;font-weight:600}
+#gViewer>.gOriginal{margin:12px 20px;align-self:flex-start}
