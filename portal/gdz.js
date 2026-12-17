@@ -133,18 +133,19 @@ const gdz=(()=>{
     if(data.text.length>5900)throw Error("Условие слишком длинное для автоматического разбора.");
     const query=data.text;
     const print=query.replace(/\$/g,"").replace(/(\d+)\\(?:d|t)?frac\{(\d+)\}\{(\d+)\}/g,"($1 + $2/$3)").replace(/\\(?:d|t)?frac\{(\d+)\}\{(\d+)\}/g,"($1/$2)").replace(/\\,/g," ");
-    const image=photo?await taskSheet(data.pictures):printedTask(print);
+    const backup=$("backup").checked;
+    const image=photo?await taskSheet(data.pictures):backup?printedTask(print):"";
     if(!dialog.open)return;
     msg("Условие найдено. ИИ решает задание…");
     const title=[b[2],b[1]?b[1]+" класс":"",b[3],b[4]].filter(Boolean).join(" · ");
-    const {item,cached}=await request("solve",{fromGdz:true,kind:photo?"photo":"text",image,
+    const {item,cached,source}=await request("solve",{backup,fromGdz:true,kind:photo?"photo":"text",image,
       query:query||"Условие на иллюстрации из учебника.",book:{title,num:n}});
     if(!dialog.open)return;
     const tokens=item.answer.replace(/\*\*/g,"").split(/\r?\n/).flatMap(s=>[["text",s.trim()],["line"]]);
     await drawAnswer(canvas,tokens);
     const label=document.createElement("small");
     label.className="gAi";
-    label.textContent=cached?"Решение ИИ · из истории":"Решение ИИ · проверь вычисления и выводы";
+    label.textContent=cached?"Решение ИИ · из истории":(source||"Решение ИИ")+" · проверь вычисления и выводы";
     if(foundAt)label.textContent+=" · Условие с "+foundAt;
     canvas.prepend(label);
     canvas.scrollTop=0;

@@ -34,7 +34,7 @@
 <div id="preview" hidden><img id="shot" alt="Снимок задания"><button id="clear">Убрать снимок ×</button></div></div>
 <div id="tools" hidden><select id="subject" aria-label="Предмет"></select><select id="filter" aria-label="Тип задания"></select></div>
 <div class="line"><textarea id="query" rows="2" maxlength="6000" placeholder="Уточнение до загрузки, например «Только № 3»" aria-label="Задание или уточнение"></textarea><button class="primary" id="send" hidden>Решить</button></div>
-<div id="samples" hidden></div><p id="notice" class="fine"></p></div>
+<div id="samples" hidden></div><label id="aiBackup"><input id="backup" type="checkbox"> Разрешить Hugging Face как резерв, если Cloudflare AI недоступен</label><p id="notice" class="fine"></p></div>
 <article class="card" id="result" hidden aria-live="polite"></article>
 </div>
 <section id="page" hidden></section>

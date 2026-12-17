@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const format=value=>esc(value).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>");
+const format=value=>esc(value).replace(/\$([^$\n\\]+)\$/g,"$1").replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>");
 const formData=form=>Object.fromEntries(new FormData(form));
 const html=(node,text)=>{node.innerHTML=text};
 const page=$("page"), result=$("result");
@@ -226,7 +226,8 @@ function setMode(m){
   $("send").hidden=m==="photo"&&!shot;
   $("heading").textContent={photo:"по фото.",text:"по тексту.",offline:"по шагам."}[m];
   $("query").placeholder=m==="photo"?"Уточнение до загрузки, например «Только № 3»":"Введи условие или автора, класс и № задания";
-  $("notice").textContent={photo:"Снимок сразу отправится в Hugging Face через общий сервер. Убери личные данные. В истории останется текст решения.",text:"Текст получит онлайн-ИИ Hugging Face. Не указывай личные данные.",offline:"Встроенные алгоритмы сервера. Лимит ИИ не расходуется."}[m];
+  $("aiBackup").hidden=m==="offline";
+  $("notice").textContent={photo:"Сначала проверим историю. Новые снимки обрабатывает Cloudflare AI. Убери личные данные перед загрузкой.",text:"Сначала проверим историю, базу заданий и калькулятор. Для остальных задач используем Cloudflare AI.",offline:"Встроенные алгоритмы сервера. Лимит ИИ не расходуется."}[m];
   displayLesson();
   if(m==="offline")loadTools().catch(e=>toast(e.message));
 }
@@ -297,8 +298,8 @@ async function run(){
   html(result,'<h3 class="busy">Решаю задание…</h3><p class="fine">Можно открыть историю, пока готовится ответ.</p>');
   result.scrollIntoView({block:"nearest",behavior:"smooth"});
   try{
-    const d=await request("solve",{kind:mode,book:shelf.context(),query,image:mode==="photo"?shot:mode==="text"?textSheet(query):"",subject:mode==="offline"?$("subject").value:lesson?.id||"",tool:mode==="offline"?$("filter").value:topic?.id||""});
-    html(result,'<div class="row"><small>'+(d.cached?"Из истории":"Готово")+'</small><button id="copy">Копировать</button></div>'+answer(d.item));
+    const d=await request("solve",{kind:mode,backup:$("backup").checked,book:shelf.context(),query,image:mode==="photo"?shot:mode==="text"&&$("backup").checked?textSheet(query):"",subject:mode==="offline"?$("subject").value:lesson?.id||"",tool:mode==="offline"?$("filter").value:topic?.id||""});
+    html(result,'<div class="row"><small>'+(d.cached?"Из истории":esc(d.source||"Готово"))+'</small><button id="copy">Копировать</button></div>'+answer(d.item));
     shelf.suggest(d.item);
     $("copy").onclick=()=>navigator.clipboard.writeText(d.item.answer).then(()=>toast("Ответ скопирован")).catch(()=>toast("Выдели текст и нажми Ctrl+C"));
     if(current!=="solve")toast("Ответ сохранён в истории.");
