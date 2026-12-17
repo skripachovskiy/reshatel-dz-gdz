@@ -3,12 +3,13 @@ const bytes=s=>encoder.encode(s);
 const random=()=>crypto.randomUUID().replaceAll("-","")+crypto.randomUUID().replaceAll("-","");
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,"0")).join("");
 const hash=async s=>hex(await crypto.subtle.digest("SHA-256",bytes(s)));
-const day=86400;
-const lifetime=90*day;
+// Browser retention is separate from server-side revocation.
+const cookieLifetime=400*86400;
+const untilLogout=-1;
 const error=(msg,status=400)=>Response.json({error:msg},{status,headers:{"Cache-Control":"no-store"}});
 const reply=(obj,cookie)=>{
   const headers=new Headers({"Cache-Control":"no-store"});
-  if(cookie!==undefined)headers.set("Set-Cookie","__Host-reshai="+cookie+"; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age="+(cookie?lifetime:0));
+  if(cookie!==undefined)headers.set("Set-Cookie","__Host-reshai="+cookie+"; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age="+(cookie?cookieLifetime:0));
   return Response.json(obj,{headers});
 };
 async function derive(password,salt=random()){
@@ -34,7 +35,7 @@ export async function authenticate(ctx){
  const timestamp=Math.floor(Date.now()/1000);
  const cookie=req.headers.get("Cookie")?.match(/(?:^|;\s*)__Host-reshai=([a-f0-9]{64})(?:;|$)/)?.[1];
  const digest=cookie?await hash(cookie):"";
- const session=digest?await one("SELECT u.*,s.expires AS sessionExpires FROM users u JOIN sessions s ON s.uid=u.uid WHERE s.digest=? AND s.expires>?",digest,timestamp):null;
+ const session=digest?await one("SELECT u.*,s.expires AS sessionExpires FROM users u JOIN sessions s ON s.uid=u.uid WHERE s.digest=? AND (s.expires=? OR s.expires>?)",digest,untilLogout,timestamp):null;
  if(path==="public/config"){
    const c=await config();
    return reply({requireHwid:!!c.locked,banner:c.banner,signedIn:!!session},cookie&&!session?"":undefined);
@@ -110,11 +111,13 @@ export async function authenticate(ctx){
    let token;
    if(login||localRegister){
      token=random();
-     actions.push(sql("DELETE FROM sessions WHERE expires<=? OR digest=?",timestamp,digest),sql("DELETE FROM auth_limits WHERE expires<=? OR bucket=?",timestamp,await hash("name/"+name)),sql("INSERT INTO sessions(digest,uid,expires) VALUES(?,?,?)",await hash(token),uid,timestamp+lifetime));
-   }else if(path==="auth/me"&&session.sessionExpires<=timestamp+lifetime-day){
-     // The portal polls every minute. Renew at most daily, including existing 14-day sessions.
-     const renewed=await run("UPDATE sessions SET expires=? WHERE digest=? AND uid=? AND expires>?",timestamp+lifetime,digest,uid,timestamp);
-     if(!renewed.meta.changes)return error("Сеанс завершён. Войди снова.",401);
+     actions.push(sql("DELETE FROM sessions WHERE (expires<>? AND expires<=?) OR digest=?",untilLogout,timestamp,digest),sql("DELETE FROM auth_limits WHERE expires<=? OR bucket=?",timestamp,await hash("name/"+name)),sql("INSERT INTO sessions(digest,uid,expires) VALUES(?,?,?)",await hash(token),uid,untilLogout));
+   }else if(path==="auth/me"){
+     // Upgrade only still-valid legacy sessions after all account and device checks.
+     if(session.sessionExpires!==untilLogout){
+       const renewed=await run("UPDATE sessions SET expires=? WHERE digest=? AND uid=? AND (expires=? OR expires>?)",untilLogout,digest,uid,untilLogout,timestamp);
+       if(!renewed.meta.changes)return error("Сеанс завершён. Войди снова.",401);
+     }
      token=cookie;
    }
    if(actions.length)await db.batch(actions);
