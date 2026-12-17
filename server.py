@@ -800,29 +800,10 @@ def _get_local_ip() -> str:
         return "127.0.0.1"
 
 
-class PortalRedirect(BaseHTTPRequestHandler):
-    """Keep the original address working without creating a second database."""
-    def do_GET(self):
-        self.send_response(302)
-        self.send_header("Location", "https://reshatel-dz-gdz.reshai-online.workers.dev/")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", "0")
-        self.end_headers()
-
-    do_HEAD = do_GET
-
-    def do_POST(self):
-        body = json.dumps({"error": "Сайт переехал. Обнови страницу для перехода."}).encode()
-        self.send_response(410)
-        self.send_header("Content-Type","application/json; charset=utf-8")
-        self.send_header("Content-Length",str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-
 def main() -> None:
     if os.environ.get("RENDER"):
-        ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT","8080"))), PortalRedirect).serve_forever()
+        from render_portal import RenderPortal
+        ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT","8080"))), RenderPortal).serve_forever()
         return
     init_db()
     port = int(os.environ.get("PORT", "8080"))
