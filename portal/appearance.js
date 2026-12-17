@@ -28,6 +28,127 @@ window.appearance=(()=>{
       req.onabort=()=>reject(req.error);
     });
   }
+  // IndexedDB is a fast local copy, D1 is the shared source of truth.
+  let cloudRevision=null,manifest=null,legacy=null,syncing=false,writing=false;
+  const refs=new WeakMap();
+  const partSize=768*1024;
+  const remote=(route="",data)=>request("appearance"+route+"?account="+encodeURIComponent(uid),data);
+  const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+  function encode(bytes){
+    let binary="";
+    for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+    return btoa(binary);
+  }
+  async function compact(file){
+    if(file.size<=1048576)return file;
+    const image=await createImageBitmap(file);
+    try{
+      const canvas=document.createElement("canvas");
+      let scale=Math.min(1,3200/Math.max(image.width,image.height));
+      for(let i=0;i<6;i++){
+        canvas.width=Math.max(1,Math.round(image.width*scale));
+        canvas.height=Math.max(1,Math.round(image.height*scale));
+        canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.9-i*.06));
+        if(blob&&blob.size<=1048576)return blob;
+        scale*=.78;
+      }
+      throw Error("Изображение слишком большое. Попробуй другое.");
+    }finally{image.close()}
+  }
+  function files(s){return s?[...s.photos,s.face,s.logoFile].filter(Boolean):[]}
+  function remember(state,meta){
+    if(!meta)return;
+    const descriptions=files(meta);
+    files(state).forEach((f,i)=>refs.set(f,descriptions[i]));
+  }
+  async function cache(){
+    if(!db)return;
+    try{await storage("readwrite",{state:saved,meta:manifest,rev:cloudRevision,legacy})}catch{}
+  }
+  async function saveAccount(next){
+    if(cloudRevision===null){
+      const current=await remote();
+      if(current.revision)throw Error("Сначала обнови страницу, чтобы получить оформление аккаунта.");
+      cloudRevision=0;
+    }
+    const have=new Set(files(manifest).flatMap(f=>f.parts));
+    const {photos,picture,face,logoFile,...settings}=next;
+    const total=files(next).length;
+    let count=0;
+    async function uploadFile(original,isFont=false){
+      if(!original)return null;
+      get("lookSave").textContent="Файл "+(++count)+" из "+total;
+      const existing=refs.get(original);
+      if(existing&&existing.parts.every(k=>have.has(k)))return existing;
+      const file=isFont?original:await compact(original);
+      const parts=[];
+      for(let i=0;i<file.size;i+=partSize){
+        const bytes=new Uint8Array(await file.slice(i,i+partSize).arrayBuffer());
+        const id=await digest(bytes);
+        if(!have.has(id)){
+          await remote("/part",{digest:id,payload:encode(bytes)});
+          have.add(id);
+        }
+        parts.push(id);
+      }
+      return {type:isFont?"application/octet-stream":file.type,parts};
+    }
+    settings.picture=photos.indexOf(picture);
+    settings.photos=[];
+    for(const f of photos)settings.photos.push(await uploadFile(f));
+    settings.face=await uploadFile(face,true);
+    settings.logoFile=await uploadFile(logoFile);
+    get("lookSave").textContent="Сохраняю…";
+    const result=await remote("",{settings,revision:cloudRevision});
+    cloudRevision=result.revision;manifest=settings;saved=next;legacy=null;
+    remember(saved,manifest);
+    await cache();
+  }
+  async function sync(){
+    if(syncing||writing||dialog?.open)return;
+    syncing=true;
+    const before=cloudRevision;
+    try{
+      const data=await remote();
+      if(data.revision===cloudRevision)return;
+      if(!data.revision){
+        cloudRevision=0;
+        if(legacy)toast("Открой «Оформление» и нажми «Сохранить» для переноса в аккаунт.");
+        return;
+      }
+      const meta=data.settings;
+      if(files(meta).length)toast("Загружаю оформление аккаунта…");
+      const available=new Map(files(saved).filter(f=>refs.has(f)).map(f=>[refs.get(f).parts.join(),f]));
+      async function loadFile(file){
+        if(!file)return null;
+        const old=available.get(file.parts.join());
+        if(old)return old;
+        const chunks=[];
+        for(const key of file.parts){
+          const {payload}=await remote("/part/"+key);
+          const bytes=Uint8Array.from(atob(payload),c=>c.charCodeAt(0));
+          if(await digest(bytes)!==key)throw Error("Повреждён файл оформления.");
+          chunks.push(bytes);
+        }
+        return new Blob(chunks,{type:file.type});
+      }
+      const next={...defaults(),...meta,photos:[]};
+      const jobs=[...meta.photos.map((f,i)=>async()=>{next.photos[i]=await loadFile(f)}),
+        async()=>{next.face=await loadFile(meta.face)},async()=>{next.logoFile=await loadFile(meta.logoFile)}];
+      await Promise.all(Array.from({length:3},async()=>{while(jobs.length)await jobs.shift()()}));
+      next.picture=next.photos[meta.picture]||null;
+      if(dialog?.open||writing||before!==cloudRevision)return;
+      await apply(next);
+      saved=next;manifest=meta;cloudRevision=data.revision;
+      remember(saved,manifest);
+      await cache();
+      if(legacy)toast("Старое оформление с устройства доступно в настройках.");
+      else if(files(meta).length)toast("Оформление аккаунта загружено");
+    }catch{
+      toast("Не удалось обновить оформление. Оставлена локальная версия.");
+    }finally{syncing=false}
+  }
   function landscape(i,c){
     const repeat=(n,fn)=>Array.from({length:n},(_,k)=>fn(k)).join("");
     const path=(d,fill)=>'<path d="'+d+'" fill="'+fill+'"/>';
@@ -258,7 +379,7 @@ window.appearance=(()=>{
     dialog.setAttribute("aria-labelledby","stylesTitle");
     dialog.innerHTML='<div class="stylesHead"><h2 id="stylesTitle">Оформление</h2><button id="lookClose" aria-label="Отменить и закрыть">×</button></div>'+
       '<div class="lookTabs">'+["Темы","Обои","Лого","Стиль"].map((t,i)=>'<button data-tablook="'+i+'">'+t+'</button>').join("")+'</div>'+
-      '<div class="stylesMain"><div id="lookDemo"><img id="demoLogo" alt=""><b id="demoName"></b><small>Аа Бб Вв · 123</small></div>'+
+      '<div class="stylesMain"><button class="soft wide" id="importLook" hidden>Вернуть старую тему с устройства</button><div id="lookDemo"><img id="demoLogo" alt=""><b id="demoName"></b><small>Аа Бб Вв · 123</small></div>'+
       '<div class="lookSection"><h3>Готовые темы</h3><div id="looks">'+presets.map((a,k)=>'<button data-preset="'+k+'"><span></span>'+a[0]+'</button>').join("")+'</div>'+
       '<label class="lookRow">Цвет акцента<input id="colorLook" type="color"></label></div>'+
       '<div class="lookSection"><h3>Мои обои</h3><div class="fileRow"><select id="wallChoice" aria-label="Обои">'+options(walls)+'</select><button id="picPick">Загрузить</button><input id="picLook" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></div>'+
@@ -274,7 +395,7 @@ window.appearance=(()=>{
       '<div class="lookSection"><h3>Шрифт</h3><div class="fileRow"><select id="fontChoice" aria-label="Шрифт">'+options(fonts.map((s,i)=>i===5?"Свой шрифт":s))+'</select><button id="typePick">Загрузить</button><input id="typeLook" type="file" accept=".ttf,.otf,.woff,.woff2" hidden></div>'+
       '<button class="lookRemove" id="typeRemove">Удалить свой шрифт</button><p class="fine">TTF, OTF, WOFF или WOFF2 до 5 МБ.</p>'+
       slider("size")+slider("radius")+slider("opacity")+'<label class="lookRow">Компактный режим<input type="checkbox" id="denseLook"></label></div>'+
-      '<p class="fine">Только для твоего профиля в этом браузере. Файлы остаются на устройстве.</p></div>'+
+      '<p class="fine">При сохранении настройки, все обои, логотип и шрифт загружаются в твой аккаунт. Большие изображения сжимаются.</p></div>'+
       '<div id="lookError" role="alert"></div><div class="stylesFoot"><button id="lookReset">Сбросить</button><button class="primary" id="lookSave">Сохранить</button></div>';
     document.body.append(dialog);
     dialog.querySelectorAll("[data-tablook]").forEach((el,i)=>el.onclick=()=>setPage(i));
@@ -340,14 +461,24 @@ window.appearance=(()=>{
 
     get("lookClose").onclick=()=>dialog.close();
     dialog.onclose=()=>{draft=null;apply(saved)};
+    get("importLook").onclick=()=>{draft={...legacy};update()};
+    dialog.oncancel=e=>{if(writing)e.preventDefault()};
     get("lookSave").onclick=async()=>{
-      const next={...draft};
+      if(writing)return;
+      writing=true;
+      const btn=get("lookSave");
+      const lock=on=>{
+        for(const node of dialog.querySelectorAll(".stylesMain,.lookTabs,#lookReset,#lookClose"))node.inert=on;
+        btn.disabled=on;
+      };
       try{
-        get("lookSave").disabled=true;
-        await storage("readwrite",next);
-        saved=next;dialog.close();toast("Оформление сохранено");
-      }catch{get("lookError").textContent="Браузер не сохранил настройки. Проверь доступ к хранилищу."}
-      finally{get("lookSave").disabled=false}
+        lock(true);
+        get("lookError").textContent="";
+        btn.textContent="Сохраняю…";
+        await saveAccount({...draft});
+        dialog.close();toast("Оформление сохранено в аккаунте");
+      }catch(error){get("lookError").textContent=error.message||"Не удалось сохранить оформление."}
+      finally{writing=false;lock(false);btn.textContent="Сохранить"}
     };
   }
   return {async init(id){
@@ -359,13 +490,22 @@ window.appearance=(()=>{
         req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
       });
       const stored=await storage("readonly");
-      saved={...defaults(),...stored};
-      if(saved.picture&&!saved.photos.length)saved.photos=[saved.picture];
+      if(stored?.state){
+        saved={...defaults(),...stored.state};manifest=stored.meta;cloudRevision=stored.rev;legacy=stored.legacy;
+        remember(saved,manifest);
+      }else if(stored){
+        saved={...defaults(),...stored};
+        if(saved.picture&&!saved.photos.length)saved.photos=[saved.picture];
+        legacy=saved;
+      }
     }catch{}
-    await apply(saved).catch(()=>{saved=defaults();apply(saved)});
+    await apply(saved).catch(()=>{saved=defaults();cloudRevision=null;manifest=null;apply(saved)});
+    await sync();
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
     get("styleOpen").hidden=false;
     get("styleOpen").onclick=()=>{
       if(!dialog)build();
+      get("importLook").hidden=!legacy||!cloudRevision;
       draft={...saved};setPage(0);update();dialog.showModal();dialog.querySelector(".stylesMain").scrollTop=0;
     };
   }};

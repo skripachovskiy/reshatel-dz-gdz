@@ -1,5 +1,6 @@
 import {inLibrary,calculate} from "./answers.js";
 import lessons from "./lessons.json";
+import {appearance} from "./appearance-api.js";
 import {authenticate} from "./auth.js";
 const json = (obj,status=200)=>Response.json(obj,{status,headers:{"Cache-Control":"no-store"}});
 const bad=(error,status=400)=>json({error},status);
@@ -75,6 +76,10 @@ export async function api(req,env){
  const auth=await authenticate({req,env,sql,one,run,config,input,field,post,path,device,now});
  if(auth instanceof Response)return auth;
  const {uid,owner}=auth;
+ if(path==="appearance"||path.startsWith("appearance/")){
+   if(new URL(req.url).searchParams.get("account")!==String(uid))return bad("Аккаунт изменился. Обнови страницу.",409);
+   return appearance({uid,path,post,input,db,sql,one,run});
+ }
  const lookup=()=>one("SELECT banned FROM users WHERE uid=?",uid);
  if(path==="gdz/web"&&!post)return webCondition(new URL(req.url));
  if(path==="gdz/condition"&&!post)return condition(new URL(req.url));
