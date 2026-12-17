@@ -1,10 +1,21 @@
+import menus from "./raketa-menus.json";
 import books from "../portal/library/extra-gdz.json";
 export const extraBooks=new Map(books.map(b=>[b[0],b]));
 
 export async function extraContents(path,origin){
   if(!extraBooks.has(path))return Response.json({error:"Нет такого издания"},{status:404});
-  const ru=path.startsWith("ru/");
-  const base=(ru?"https://gdz.ru/":"https://gdz-raketa.ru/")+path.slice(path.indexOf("/")+1)+"/";
+  // Ranges include only consecutive links seen in the public table of contents.
+  // Non-numeric links keep their original slug and label.
+  if(menus[path]){
+    const rows=[];
+    for(const [prefix,note,page,first,last] of menus[path]){
+      if(last===null)rows.push([first,prefix,note,page]);
+      else for(let n=first;n<=last;n++)rows.push([String(n),prefix+n+"/",note,page]);
+    }
+    return Response.json({rows});
+  }
+  if(!path.startsWith("ru/"))return Response.json({rows:[]});
+  const base="https://gdz.ru/"+path.slice(3)+"/";
   const cache=caches.default,key=new Request(origin+"/extra-menu-v1/"+path);
   const cached=await cache.match(key);
   if(cached)return cached;
@@ -26,7 +37,7 @@ export async function extraContents(path,origin){
       });
     }
     for(const tag of ["h2","h3"])watch(tag,t=>section=t.slice(0,80));
-    watch(ru?"a.task__button[href]":"ul.pages a[href]",(label,href)=>{
+    watch("a.task__button[href]",(label,href)=>{
       const url=URL.parse(href,base);
       if(!url?.href.startsWith(base))return;
       const slug=url.href.slice(base.length).split(/[?#]/)[0];
@@ -34,7 +45,7 @@ export async function extraContents(path,origin){
       const n=label.replace(/^(?:№|стр\.?|номер|страница)\s*/i,"");
       if(!n||n.length>32)return;
       seen.add(slug);
-      rows.push([n,slug,section,Number(/(?:^|[-/])(?:stranica|stranitza|page|str)-|^стр/i.test(slug)||/^стр/i.test(label))]);
+      rows.push([n,slug,section,Number(/(?:^|[-/])(?:stranica|stranitsa|stranitza|page|str)-|^стр/i.test(slug)||/^стр/i.test(label))]);
     });
     await reader.transform(res).body.pipeTo(new WritableStream());
   }catch{return Response.json({rows:[]})}
