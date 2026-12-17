@@ -58,11 +58,14 @@ function showPassword(show){
   $("reveal").setAttribute("aria-label",show?"Скрыть пароль":"Показать пароль");
 }
 $("reveal").onclick=()=>showPassword($("pw").type==="password");
+const savedLogin=$("savedLogin");
+const canPickPassword=!!(savedLogin&&window.isSecureContext&&window.PasswordCredential&&navigator.credentials?.get&&window.top===window);
 function authTab(reg){
   showPassword(false);
   $("register").setAttribute("aria-pressed",String(reg));
   $("login").setAttribute("aria-pressed",String(!reg));
   register=reg;
+  if(savedLogin)savedLogin.hidden=reg||!canPickPassword;
   $("auth-title").textContent=siteRegistration?"Твой профиль":reg?"Создай аккаунт":"Вход в аккаунт";
   $("enter").textContent=reg?"Создать профиль":"Войти";
   $("auth-tabs").hidden=$("password-box").hidden=$("pw").disabled=siteRegistration;
@@ -78,24 +81,47 @@ function authTab(reg){
 }
 $("login").onclick=()=>authTab(false);
 $("register").onclick=()=>authTab(true);
-$("signup").onsubmit=async e=>{
+$("signup").onsubmit=e=>{
   e.preventDefault();
+  submitLogin(false);
+};
+if(canPickPassword)savedLogin.onclick=()=>submitLogin(true);
+async function submitLogin(pick){
   if(connecting||$("enter").disabled)return;
+  if(pick&&(register||!canPickPassword))return;
+  if(savedLogin)savedLogin.disabled=true;
   $("enter").disabled=$("login").disabled=$("register").disabled=true;
   $("auth-error").textContent="";
   try{
     $("progress").textContent=register?"Создаём профиль…":"Выполняется вход…";
-    const body={...formData(e.target),hwid:device};
+    let body;
+    if(pick){
+      $("progress").textContent="Выбери аккаунт в браузере…";
+      const credential=await navigator.credentials.get({password:true,mediation:"required"}).catch(()=>null);
+      if(!credential?.id||!credential.password)throw Error("Пароль не выбран. Войди вручную и сохрани пароль, когда браузер предложит.");
+      body={login:credential.id,password:credential.password,hwid:device};
+      $("progress").textContent="Выполняется вход…";
+    }else body={...formData($("signup")),hwid:device};
     const d=await request(register?"auth/register":"auth/login",body);
     if(!d.user)throw Error("Не удалось открыть профиль.");
     if(d.user.via==="password"){
       const check=await request("auth/me");
       if(!check.user||check.user.uid!==d.user.uid)throw Error("Разреши cookies для этого сайта и войди снова.");
     }
-    e.target.reset();enter(d.user);
+    if(!pick&&canPickPassword&&body.password){
+      try{
+        const credential=new PasswordCredential({id:d.user.login,password:body.password});
+        navigator.credentials.store(credential).catch(()=>{});
+      }catch{}
+    }
+    $("signup").reset();enter(d.user);
   }catch(err){$("auth-error").textContent=err.message}
-  finally{$("progress").textContent="";$("enter").disabled=$("login").disabled=$("register").disabled=false}
-};
+  finally{
+    $("progress").textContent="";
+    $("enter").disabled=$("login").disabled=$("register").disabled=false;
+    if(savedLogin)savedLogin.disabled=false;
+  }
+}
 function enter(user){
   window.appearance?.init(user.uid);
   me=user;$("gate").hidden=$("welcome").hidden=true;
@@ -131,6 +157,7 @@ async function init(){
   }finally{
     connecting=false;
     $("enter").disabled=false;
+    if(savedLogin)savedLogin.hidden=!canPickPassword||register||!!me;
   }
 }
 setInterval(async()=>{

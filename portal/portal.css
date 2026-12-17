@@ -44,6 +44,7 @@ h3{font-size:20px;letter-spacing:-.5px}
 .tabs{background:#080a10;border:1px solid #242933;padding:4px;border-radius:13px;gap:4px;width:fit-content;max-width:100%;overflow:auto}
 .tabs button.on{background:#282e3a;color:white;box-shadow:inset 0 1px #ffffff14,0 2px 6px #0004}
 #auth .tabs,#auth .primary,#retry{width:100%}
+#savedLogin{width:100%;margin-top:10px;font-size:14px}
 #auth .tabs button{flex:1;padding:9px 2px;border-radius:9px}
 label{display:block;font-size:14px;font-weight:650;margin:18px 0;color:#e3e7ef}
 input,select,textarea{display:block;width:100%;padding:13px 15px;border:1px solid #303541;background:#0a0c12;border-radius:12px;font-size:15px;font-weight:500;min-width:0;color:white;transition:border-color .2s}
