@@ -97,6 +97,7 @@ $("signup").onsubmit=async e=>{
   finally{$("progress").textContent="";$("enter").disabled=$("login").disabled=$("register").disabled=false}
 };
 function enter(user){
+  window.appearance?.init(user.uid);
   me=user;$("gate").hidden=$("welcome").hidden=true;
   $("nav").hidden=$("profile").hidden=$("portal").hidden=false;
   $("admin").hidden=me.role!=="admin";$("profile").textContent=me.login;$("profile").dataset.initial=me.login[0].toUpperCase();
@@ -364,7 +365,7 @@ async function navigate(name){
     if(name==="gdz"){await gdz.show(stamp);return}
     if(name==="subjects"){await getCatalog();if(stamp===version)drawSubjects();return}
     if(name==="profile"){
-      html(page,head+'<div class="grid"><article class="card"><small>UID '+me.uid+'</small><h2>'+esc(me.login)+'</h2><p>'+(me.role==="admin"?"Администратор":esc(me.grade)+" класс")+'</p><p class="fine">ID браузера · '+esc(device)+'</p><br><button data-action="logout" class="soft">Выйти из аккаунта</button></article><form data-post="password" method="post" class="card"><h3>'+(me.hasPassword?"Сменить пароль":"Задать пароль для решателя")+'</h3><p class="fine">Для входа по логину '+esc(me.login)+' без ChatGPT.</p><input hidden autocomplete="username" value="'+esc(me.login)+'">'+(me.hasPassword?'<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password" maxlength="256"></label>':'')+'<label>Новый пароль<input type="password" autocomplete="new-password" name="new" required minlength="12" maxlength="256" placeholder="От 12 символов"></label><button class="primary">Сохранить пароль</button></form></div>');
+      html(page,head+'<div class="grid"><article class="card"><small>UID '+me.uid+'</small><h2>'+esc(me.login)+'</h2><p>'+(me.role==="admin"?"Администратор":esc(me.grade)+" класс")+'</p><p class="fine">ID браузера · '+esc(device)+'</p><br><button class="soft" id="profileLook">Оформление</button> <button data-action="logout" class="soft">Выйти из аккаунта</button></article><form data-post="password" method="post" class="card"><h3>'+(me.hasPassword?"Сменить пароль":"Задать пароль для решателя")+'</h3><p class="fine">Для входа по логину '+esc(me.login)+' без ChatGPT.</p><input hidden autocomplete="username" value="'+esc(me.login)+'">'+(me.hasPassword?'<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password" maxlength="256"></label>':'')+'<label>Новый пароль<input type="password" autocomplete="new-password" name="new" required minlength="12" maxlength="256" placeholder="От 12 символов"></label><button class="primary">Сохранить пароль</button></form></div>');
       return;
     }
     const route={feed:"feed",admin:"admin/users",support:"feedback",inbox:"admin/feedback",books:"data",settings:"admin/keys"}[name];
@@ -395,6 +396,7 @@ async function navigate(name){
 }
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.id==="profileLook")return $("styleOpen").click();
   const {mode:m,page:name,action,id,ban}=b.dataset;
   if(b.dataset.lesson){
       if(current!=="subjects")await navigate("subjects");
