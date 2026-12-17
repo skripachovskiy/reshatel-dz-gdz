@@ -2,7 +2,7 @@
 #styleOpen~#profile{margin-left:0}
 @media(max-width:1300px){.bar:has(#styleOpen:not([hidden])){flex-wrap:wrap;padding-block:10px}#styleOpen{margin-left:auto}#nav{order:3;flex-wrap:wrap;width:100%;margin:0}}
 @media(max-width:520px){.bar:has(#styleOpen:not([hidden])){column-gap:5px}#styleOpen~#profile{max-width:29%;font-size:0;gap:0}#profile:before{font-size:15px}}
-html[data-look]{--blue:color-mix(in srgb,var(--look-highlight),white var(--look-lift));--line:color-mix(in srgb,var(--blue) 20%,var(--look-ground));--surface:color-mix(in srgb,var(--look-ground) 93%,var(--blue));--wash:color-mix(in srgb,var(--look-ground) 80%,var(--blue));--muted:#bbc3cf;--scene:linear-gradient(rgb(0 0 0 / var(--look-shade)),rgb(0 0 0 / var(--look-shade))),var(--look-art) center/cover,radial-gradient(ellipse at 68% 32%,color-mix(in srgb,var(--look-highlight) 44%,transparent),transparent 65%),var(--look-ground)}
+html[data-look]{--blue:color-mix(in srgb,var(--look-highlight),white var(--look-lift));--line:color-mix(in srgb,var(--blue) 20%,var(--look-ground));--surface:color-mix(in srgb,var(--look-ground) 93%,var(--blue));--wash:color-mix(in srgb,var(--look-ground) 80%,var(--blue));--muted:#bbc3cf;--scene:linear-gradient(rgb(0 0 0 / var(--look-shade)),rgb(0 0 0 / var(--look-shade))),var(--look-art) var(--look-pos,center)/cover,radial-gradient(ellipse at 68% 32%,color-mix(in srgb,var(--look-highlight) 44%,transparent),transparent 65%),var(--look-ground)}
 html[data-look] body{font-family:var(--look-type);background:var(--look-ground);isolation:isolate}
 html[data-look] body:before{content:"";position:fixed;inset:0;z-index:-1;background:var(--scene);pointer-events:none}
 html[data-wall="6"] body:before,html[data-wall="6"] #lookDemo{background:var(--look-ground)}
@@ -69,3 +69,42 @@ html[data-look] #lookDemo em{color:var(--blue)}
 html[data-look] #modes button{min-width:0}
 html[data-look] #modes button svg{flex-shrink:0}
 @media(max-width:440px){html[data-look] #modes button{padding-inline:6px;gap:4px;font-size:12px}html[data-look] #modes{width:100%;justify-content:space-between}}
+html[data-look] body:before{filter:blur(var(--look-blur));inset:calc(-1 * var(--look-blur))}
+#brandLogo{width:37px;height:37px;object-fit:contain}
+#brandName{max-width:min(23vw,225px);overflow:hidden;text-overflow:ellipsis}
+#heroLogo{filter:none;mix-blend-mode:normal;object-fit:contain;padding:2%}
+html[data-look] .workspace:has(#heroLogo:not([hidden])){mix-blend-mode:normal}
+html[data-look] #portal :is(.card,.volume,.topic,.lesson){border-radius:var(--look-radius);background:color-mix(in srgb,var(--surface) var(--look-opacity),transparent)}
+html[data-look] #portal :is(.answer,.gWork,textarea,.lesson b,.volumeText b),html[data-look] body{font-size:var(--look-size)}
+html[data-compact=yes] .workspace{padding:10px 1%;min-height:100px}
+html[data-compact=yes] .workspace h1{font-size:clamp(24px,4vw,48px)}
+html[data-compact=yes] .workspace p{display:none}
+html[data-compact=yes] #portal :is(.card,.volume,.topic,.lesson,#drop){padding:12px}
+.lookTabs{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 20px 0;gap:3px;padding:4px;background:var(--look-ground);border-radius:14px}
+#stylesPanel .lookTabs button{padding:5px 2px;color:var(--muted)}
+#stylesPanel .lookTabs [aria-pressed=true]{background:var(--wash);color:var(--blue)}
+#lookDemo{position:relative;isolation:isolate;overflow:hidden;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:0 12px;border-radius:var(--look-radius);background:var(--look-ground)}
+#lookDemo:before{content:"";position:absolute;inset:calc(-1 * var(--look-blur));z-index:-1;background:var(--scene);filter:blur(var(--look-blur))}
+html[data-wall="6"] #lookDemo:before{display:none}
+#demoLogo{width:100%;height:56px;grid-row:span 2;object-fit:contain}
+#lookDemo small{font-size:var(--look-size)}
+#lookDemo b{font-size:22px;line-height:1.1}
+#stylesPanel .lookSection label{color:#e2e8f4}
+#stylesPanel .lookSection input[type=checkbox]{width:22px;accent-color:var(--blue)}
+#wallTiles,#myWalls,#logoTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#stylesPanel :is(#wallTiles,#myWalls,#logoTiles) button{padding:0;min-height:52px;border:1px solid var(--line);background:var(--look-ground)}
+#stylesPanel :is(#wallTiles,#myWalls,#logoTiles) button:hover{transform:translateY(-2px);border-color:var(--blue)}
+#stylesPanel :is(#wallTiles,#myWalls,#logoTiles) [aria-pressed=true]{outline:2px solid var(--blue);outline-offset:1px}
+#logoTiles img{width:34px;height:34px;display:block;margin:auto}
+#logoTiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+#stylesPanel .lookSlide{display:grid;grid-template-columns:1fr auto;margin:15px 0 0}
+.lookSlide output{color:var(--blue)}
+.lookSlide input{grid-column:span 2}
+#stylesPanel .wide{width:100%;background:var(--blue);color:#09101c}
+#stylesPanel .fileRow button{flex:none}
+#stylesPanel #nameLook,#stylesPanel #heroLook,#stylesPanel #badgeLook{margin-top:8px}
+#stylesPanel .stylesMain{padding-top:14px}
+@media(max-width:740px){#brandName{max-width:39vw}#brandLogo{width:30px;height:30px}}
+@media(max-width:390px){#logoTiles{grid-template-columns:repeat(4,minmax(0,1fr))}.lookTabs{margin-inline:12px}#stylesPanel .fileRow button{padding-inline:9px}}
+@media(max-height:550px){.stylesHead,.stylesFoot{padding-block:5px}.lookTabs{margin-top:3px}}
+#logoSavePNG{color:var(--blue)}#lookDemo{text-shadow:0 1px 5px #0009}#stylesPanel #lookDemo small{color:white}
